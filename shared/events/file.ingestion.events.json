@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "file.ingestion.events",
+  "description": "Emitted by knowledge-service when a file is uploaded/processed. Consumed by ai-orchestrator to trigger indexing or downstream agents.",
+  "type": "object",
+  "required": ["event_id", "event_type", "org_id", "occurred_at", "data"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": {
+      "type": "string",
+      "enum": ["file.uploaded", "file.parsed", "file.indexed", "file.failed"]
+    },
+    "org_id": { "type": "string" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "data": {
+      "type": "object",
+      "required": ["file_id", "kind"],
+      "properties": {
+        "file_id": { "type": "string" },
+        "kind": { "type": "string", "enum": ["pdf", "docx", "markdown", "audio", "video"] },
+        "filename": { "type": "string" },
+        "collection": { "type": "string", "description": "Qdrant collection, e.g. org_{id}_documents" },
+        "chunk_count": { "type": "integer" }
+      }
+    }
+  }
+}

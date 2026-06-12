@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ticket.events",
+  "description": "Emitted by sprint-service on ticket state changes. Consumed by ai-orchestrator.",
+  "type": "object",
+  "required": ["event_id", "event_type", "org_id", "occurred_at", "data"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": {
+      "type": "string",
+      "enum": ["ticket.created", "ticket.updated", "ticket.moved", "ticket.blocked", "ticket.closed"]
+    },
+    "org_id": { "type": "string" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "data": {
+      "type": "object",
+      "required": ["ticket_id", "status"],
+      "properties": {
+        "ticket_id": { "type": "string" },
+        "sprint_id": { "type": "string" },
+        "title": { "type": "string" },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "review", "done", "blocked"] },
+        "assignee": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] }
+      }
+    }
+  }
+}

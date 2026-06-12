@@ -1,0 +1,83 @@
+openapi: 3.0.3
+info:
+  title: Origin — Sprints API
+  version: 0.1.0
+  description: >
+    Sprint CRUD exposed by sprint-service. The Meeting agent depends on this — notably
+    GET /api/v1/sprints/active to attach extracted action items to the right sprint.
+servers:
+  - url: http://localhost:8001
+paths:
+  /api/v1/sprints:
+    get:
+      summary: List sprints
+      parameters:
+        - { name: org_id, in: query, required: true, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [planned, active, completed] } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Sprint" }
+    post:
+      summary: Create a sprint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SprintCreate" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sprint" }
+  /api/v1/sprints/active:
+    get:
+      summary: Get the active sprint for an org
+      parameters:
+        - { name: org_id, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sprint" }
+        "404": { description: No active sprint }
+  /api/v1/sprints/{sprint_id}:
+    get:
+      summary: Get a sprint
+      parameters:
+        - { name: sprint_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sprint" }
+        "404": { description: Not found }
+components:
+  schemas:
+    Sprint:
+      type: object
+      required: [sprint_id, org_id, name, status]
+      properties:
+        sprint_id: { type: string }
+        org_id: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [planned, active, completed] }
+        goal: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+    SprintCreate:
+      type: object
+      required: [org_id, name]
+      properties:
+        org_id: { type: string }
+        name: { type: string }
+        goal: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }

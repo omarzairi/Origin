@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "sprint.events",
+  "description": "Emitted by sprint-service when a sprint changes state. Consumed by ai-orchestrator and knowledge-service (Meeting agent links a meeting to the active sprint).",
+  "type": "object",
+  "required": ["event_id", "event_type", "org_id", "occurred_at", "data"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": {
+      "type": "string",
+      "enum": ["sprint.created", "sprint.started", "sprint.updated", "sprint.completed"]
+    },
+    "org_id": { "type": "string", "description": "Tenant id; also namespaces Qdrant collections." },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "data": {
+      "type": "object",
+      "required": ["sprint_id", "name", "status"],
+      "properties": {
+        "sprint_id": { "type": "string" },
+        "name": { "type": "string" },
+        "status": { "type": "string", "enum": ["planned", "active", "completed"] },
+        "start_date": { "type": "string", "format": "date" },
+        "end_date": { "type": "string", "format": "date" },
+        "goal": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "agent.events",
+  "description": "Emitted by ai-orchestrator across an agent run lifecycle. Consumed by sprint-service and knowledge-service (e.g. to apply human-approved actions).",
+  "type": "object",
+  "required": ["event_id", "event_type", "org_id", "occurred_at", "data"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": {
+      "type": "string",
+      "enum": ["agent.started", "agent.step", "agent.awaiting_approval", "agent.completed", "agent.failed"]
+    },
+    "org_id": { "type": "string" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "data": {
+      "type": "object",
+      "required": ["run_id", "agent"],
+      "properties": {
+        "run_id": { "type": "string" },
+        "agent": {
+          "type": "string",
+          "enum": ["scrum_master", "sprint_risk", "pm", "meeting_intelligence"]
+        },
+        "node": { "type": "string", "description": "Current LangGraph node." },
+        "summary": { "type": "string" },
+        "requires_human": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}
