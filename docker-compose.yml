@@ -1,0 +1,118 @@
+# Origin — local development stack.
+#   docker compose up -d            # infra only (DBs + Kafka + Keycloak)
+#   docker compose --profile apps up -d --build   # infra + application services
+#
+# App services live behind the "apps" profile so `up` defaults to just the
+# backing services during early development.
+
+name: origin
+
+services:
+  # ---- Data plane ---------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-origin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-origin}
+      POSTGRES_DB: ${POSTGRES_DB:-origin}
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-origin}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-origin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-origin}
+    ports: ["27017:27017"]
+    volumes: ["mongodata:/data/db"]
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    volumes: ["redisdata:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports: ["6333:6333", "6334:6334"]
+    volumes: ["qdrantdata:/qdrant/storage"]
+
+  # ---- Event bus ----------------------------------------------------------
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    depends_on: [zookeeper]
+    ports: ["9092:9092"]
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+  # ---- Auth ---------------------------------------------------------------
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    command: start-dev
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports: ["8080:8080"]
+
+  # ---- Application services (profile: apps) -------------------------------
+  sprint-service:
+    profiles: ["apps"]
+    build: ./sprint-service
+    env_file: .env
+    environment:
+      SPRINT_SERVICE_PORT: 8001
+    ports: ["8001:8001"]
+    depends_on: [postgres, kafka]
+
+  knowledge-service:
+    profiles: ["apps"]
+    build: ./knowledge-service
+    env_file: .env
+    environment:
+      KNOWLEDGE_SERVICE_PORT: 8002
+    ports: ["8002:8002"]
+    depends_on: [qdrant, mongo, kafka]
+
+  ai-orchestrator:
+    profiles: ["apps"]
+    build: ./ai-orchestrator
+    env_file: .env
+    environment:
+      AI_ORCHESTRATOR_PORT: 8003
+    ports: ["8003:8003"]
+    depends_on: [redis, mongo, kafka]
+
+  frontend:
+    profiles: ["apps"]
+    build: ./frontend
+    environment:
+      NODE_ENV: production
+    ports: ["3000:3000"]
+    depends_on: [sprint-service, knowledge-service, ai-orchestrator]
+
+volumes:
+  pgdata:
+  mongodata:
+  redisdata:
+  qdrantdata:
