@@ -1,0 +1,16 @@
+# Normalize text files to LF in the repository; check out native on each OS.
+* text=auto
+
+# Files that MUST stay LF (break otherwise on Linux / in containers).
+*.sh   text eol=lf
+Makefile text eol=lf
+
+# Binary files — never apply line-ending conversion.
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.woff binary
+*.woff2 binary
