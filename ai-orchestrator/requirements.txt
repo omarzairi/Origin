@@ -1,0 +1,17 @@
+# Core API
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# Agent orchestration
+langgraph==0.2.60
+langchain==0.3.13
+langchain-core==0.3.28
+
+# Provider integrations — installed but only the selected one is used at runtime.
+# Kept here so the multi-provider factory works out of the box.
+langchain-anthropic==0.3.1
+langchain-openai==0.2.14
+langchain-groq==0.2.1
+langchain-ollama==0.2.2
