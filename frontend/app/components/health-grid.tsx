@@ -1,47 +1,42 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Panel, StatusDot } from "@/components/ui/console";
+import { SERVICES, useServiceHealth, type ServiceStatus } from "@/lib/services";
 
-type ServiceState = "checking" | "ok" | "down";
+const LABEL: Record<ServiceStatus, string> = {
+  ok: "Operational",
+  down: "Offline",
+  checking: "Checking",
+};
 
-const SERVICES = [
-  { name: "sprint-service", url: "http://localhost:8001/health", area: "Sprint Intelligence" },
-  { name: "knowledge-service", url: "http://localhost:8002/health", area: "Knowledge & Meetings" },
-  { name: "ai-orchestrator", url: "http://localhost:8003/health", area: "AI orchestration" },
-];
-
-function StatusDot({ state }: { state: ServiceState }) {
-  const color =
-    state === "ok" ? "bg-emerald-400" : state === "down" ? "bg-rose-500" : "bg-amber-400";
-  return <span className={`inline-block h-2.5 w-2.5 rounded-full ${color}`} />;
-}
+const TONE: Record<ServiceStatus, string> = {
+  ok: "text-ok",
+  down: "text-down",
+  checking: "text-fg-muted",
+};
 
 export function HealthGrid() {
-  const [states, setStates] = useState<Record<string, ServiceState>>({});
-
-  useEffect(() => {
-    SERVICES.forEach(({ name, url }) => {
-      setStates((s) => ({ ...s, [name]: "checking" }));
-      fetch(url, { cache: "no-store" })
-        .then((r) => setStates((s) => ({ ...s, [name]: r.ok ? "ok" : "down" })))
-        .catch(() => setStates((s) => ({ ...s, [name]: "down" })));
-    });
-  }, []);
+  const { statuses } = useServiceHealth();
 
   return (
-    <ul className="grid gap-3 sm:grid-cols-3">
-      {SERVICES.map(({ name, area }) => (
-        <li
-          key={name}
-          className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/50 px-4 py-3"
-        >
-          <StatusDot state={states[name] ?? "checking"} />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{name}</p>
-            <p className="text-xs text-slate-500">{area}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <div className="grid gap-4 sm:grid-cols-3">
+      {SERVICES.map(({ id, label, area, url }) => {
+        const status = statuses[id] ?? "checking";
+        const endpoint = url.replace(/^https?:\/\//, "");
+        return (
+          <Panel key={id} className="flex flex-col gap-4 p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-fg">{label}</p>
+              <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${TONE[status]}`}>
+                <StatusDot status={status} />
+                {LABEL[status]}
+              </span>
+            </div>
+            <p className="text-sm leading-relaxed text-fg-muted">{area}</p>
+            <p className="mt-auto font-mono text-xs text-fg-faint">{endpoint}</p>
+          </Panel>
+        );
+      })}
+    </div>
   );
 }
