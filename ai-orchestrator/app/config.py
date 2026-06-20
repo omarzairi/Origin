@@ -25,5 +25,8 @@ class Settings(BaseSettings):
     mongo_url: str = "mongodb://origin:origin@localhost:27017"
     kafka_bootstrap_servers: str = "localhost:9092"
 
+    # ---- Cross-service ----
+    knowledge_service_url: str = "http://localhost:8002"
+
 
 settings = Settings()
