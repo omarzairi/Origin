@@ -57,7 +57,7 @@ class DocumentsRepo:
     ) -> None:
         if status not in VALID_STATUSES:
             raise ValueError(f"invalid status: {status}")
-        update: dict = {"status": status, "updated_at": _now()}
+        update: dict[str, object] = {"status": status, "updated_at": _now()}
         if chunk_count is not None:
             update["chunk_count"] = chunk_count
         if error is not None:
