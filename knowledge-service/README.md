@@ -31,3 +31,14 @@ curl -F "file=@README.md;type=text/markdown" -F org_id=default \
 # poll status until "indexed"
 curl http://localhost:8002/api/v1/documents/<file_id>
 ```
+
+## Search & MCP
+
+```bash
+# semantic search over indexed documents
+curl "http://localhost:8002/api/v1/search?org_id=default&query=onboarding&top_k=5"
+
+# the MCP Qdrant server (semantic_search / add_document / get_project_context)
+# runs as the knowledge-mcp service over streamable-http on :8004
+docker compose --profile apps up -d --build knowledge-mcp
+```

@@ -110,6 +110,14 @@ services:
     command: ["python", "-m", "app.worker"]
     depends_on: [qdrant, mongo, kafka, minio]
 
+  knowledge-mcp:
+    profiles: ["apps"]
+    build: ./knowledge-service
+    env_file: .env
+    command: ["python", "-m", "app.mcp"]
+    ports: ["8004:8004"]
+    depends_on: [qdrant]
+
   ai-orchestrator:
     profiles: ["apps"]
     build: ./ai-orchestrator
