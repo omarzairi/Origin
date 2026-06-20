@@ -1,6 +1,7 @@
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
 
 from app.agents.pm.planner import Planner
 from app.agents.pm.schema import BacklogProposal, Epic, Requirement
@@ -15,7 +16,7 @@ class PMState(TypedDict):
     proposal: BacklogProposal | None
 
 
-def build_pm_agent(planner: Planner):
+def build_pm_agent(planner: Planner) -> CompiledStateGraph:
     """Compile the PM agent graph: ingest -> extract -> generate -> assemble."""
 
     def ingest(state: PMState) -> dict:
