@@ -25,15 +25,13 @@ class Retriever:
     ) -> list[Match]:
         vector = self._embedder.embed([query])[0]
         points = self._store.search(collection_for(org_id, collection), vector, top_k)
-        return [
-            Match(
-                id=str(p.id),
-                score=p.score,
-                text=(p.payload or {}).get("text", ""),
-                metadata=p.payload or {},
+        matches: list[Match] = []
+        for p in points:
+            payload = p.payload or {}
+            matches.append(
+                Match(id=str(p.id), score=p.score, text=payload.get("text", ""), metadata=payload)
             )
-            for p in points
-        ]
+        return matches
 
     def add_text(
         self, org_id: str, collection: str, text: str, metadata: dict

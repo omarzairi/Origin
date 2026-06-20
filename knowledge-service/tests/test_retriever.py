@@ -57,3 +57,11 @@ def test_add_text_embeds_and_upserts_with_payload():
     assert collection == "org_acme_documents"
     assert point_id == pid
     assert payload == {"source": "agent", "text": "some text", "org_id": "acme"}
+
+
+def test_search_handles_none_payload():
+    store = FakeStore([FakePoint("p3", 0.3, None)])
+    r = Retriever(StubEmbeddingProvider(dimension=8), store)
+    matches = r.search("default", "documents", "q", top_k=1)
+    assert matches[0].text == ""
+    assert matches[0].metadata == {}
