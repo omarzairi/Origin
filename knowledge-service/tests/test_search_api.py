@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.dependencies import get_retriever
@@ -27,6 +28,7 @@ def test_search_returns_matches():
     body = resp.json()
     assert body["matches"][0]["id"] == "p1"
     assert body["matches"][0]["text"] == "hit"
+    assert body["matches"][0]["score"] == pytest.approx(0.7)
     assert retriever.calls[-1] == ("default", "documents", "hello", 5)
 
 
@@ -42,3 +44,7 @@ def test_search_requires_query():
 
 def test_search_rejects_out_of_range_top_k():
     assert client.get("/api/v1/search", params={"query": "x", "top_k": 999}).status_code == 422
+
+
+def test_search_rejects_empty_org_id():
+    assert client.get("/api/v1/search", params={"query": "x", "org_id": ""}).status_code == 422
