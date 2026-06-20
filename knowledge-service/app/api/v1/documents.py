@@ -4,6 +4,7 @@ from fastapi.concurrency import run_in_threadpool
 from app.config import settings
 from app.dependencies import get_producer, get_repo, get_storage
 from app.events.producer import Producer
+from app.extraction import extract_text
 from app.ingestion.service import (
     FileTooLargeError,
     UnsupportedKindError,
@@ -58,3 +59,17 @@ async def get_document(
         "chunk_count": rec["chunk_count"],
         "error": rec["error"],
     }
+
+
+@router.get("/documents/{file_id}/content")
+async def get_document_content(
+    file_id: str,
+    repo: DocumentsRepo = Depends(get_repo),  # noqa: B008
+    storage: Storage = Depends(get_storage),  # noqa: B008
+) -> dict:
+    rec = await run_in_threadpool(repo.get, file_id)
+    if rec is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "document not found")
+    data = await run_in_threadpool(storage.get, rec["storage_key"])
+    text = await run_in_threadpool(extract_text, data, rec["kind"])
+    return {"text": text}
