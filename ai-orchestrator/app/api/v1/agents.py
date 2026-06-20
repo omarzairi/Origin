@@ -53,7 +53,7 @@ async def pm_plan(
         )
     except Exception as exc:  # noqa: BLE001 - boundary: planner/LLM failure
         raise HTTPException(
-            status.HTTP_502_BAD_GATEWAY, f"planning failed: {exc}"
+            status.HTTP_502_BAD_GATEWAY, "planning failed"
         ) from exc
 
     return {"proposal": proposal.model_dump()}
