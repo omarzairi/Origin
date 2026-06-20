@@ -37,7 +37,8 @@ class ProviderInfo:
 
 
 def _resolve_model(provider: str) -> str:
-    """Use the explicit LLM_MODEL unless it's the anthropic default but a different provider is set."""
+    """Use the explicit LLM_MODEL unless it's the anthropic default but a different
+    provider is set."""
     model = settings.llm_model
     if provider != "anthropic" and model == _DEFAULT_MODELS["anthropic"]:
         return _DEFAULT_MODELS.get(provider, model)
@@ -66,7 +67,10 @@ def get_chat_model(temperature: float = 0.2, **kwargs):
         from langchain_anthropic import ChatAnthropic
 
         return ChatAnthropic(
-            model=model, temperature=temperature, api_key=settings.anthropic_api_key or None, **kwargs
+            model=model,
+            temperature=temperature,
+            api_key=settings.anthropic_api_key or None,
+            **kwargs,
         )
 
     if provider == "groq":
