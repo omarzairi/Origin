@@ -90,3 +90,54 @@ def test_ensure_collection_is_idempotent():
     store.ensure_collection("org_default_documents")
     store.ensure_collection("org_default_documents")
     assert fake.collections["org_default_documents"] == 16
+
+
+def test_collection_for_builds_namespaced_name():
+    from app.vectorstore.qdrant_store import collection_for
+
+    assert collection_for("default", "documents") == "org_default_documents"
+    assert collection_for("acme", "tickets") == "org_acme_tickets"
+
+
+def test_search_returns_points_for_existing_collection():
+    provider = StubEmbeddingProvider(dimension=16)
+    fake = FakeQdrant()
+    fake.collections["org_default_documents"] = 16  # mark as existing
+
+    class FakePoint:
+        def __init__(self):
+            self.id = "p1"
+            self.score = 0.9
+            self.payload = {"text": "hello", "file_id": "f1"}
+
+    class FakeResp:
+        points = [FakePoint()]
+
+    fake.query_points = lambda collection_name, query, limit, with_payload: FakeResp()
+
+    store = QdrantStore(fake, provider)
+    points = store.search("org_default_documents", provider.embed(["hi"])[0], 5)
+    assert len(points) == 1
+    assert points[0].payload["text"] == "hello"
+
+
+def test_search_missing_collection_returns_empty():
+    provider = StubEmbeddingProvider(dimension=16)
+    store = QdrantStore(FakeQdrant(), provider)  # no collections registered
+    assert store.search("org_default_documents", [0.0] * 16, 5) == []
+
+
+def test_add_point_ensures_collection_and_upserts():
+    provider = StubEmbeddingProvider(dimension=16)
+    fake = FakeQdrant()
+    store = QdrantStore(fake, provider)
+    returned = store.add_point(
+        "org_default_documents", "pid-123", provider.embed(["x"])[0],
+        {"text": "x", "source": "agent"},
+    )
+    assert returned == "pid-123"
+    assert fake.collections["org_default_documents"] == 16  # ensured
+    points = fake.points["org_default_documents"]
+    assert len(points) == 1
+    assert points[0].id == "pid-123"
+    assert points[0].payload == {"text": "x", "source": "agent"}
