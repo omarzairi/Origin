@@ -1,3 +1,5 @@
+import pytest
+
 from app.chunking import Chunk
 from app.embeddings.stub import StubEmbeddingProvider
 from app.vectorstore.qdrant_store import (
@@ -29,6 +31,7 @@ def test_collection_naming():
 def test_point_id_is_deterministic():
     assert point_id("f1", 0) == point_id("f1", 0)
     assert point_id("f1", 0) != point_id("f1", 1)
+    assert point_id("f1", 0) != point_id("f2", 0)
 
 
 def test_ensure_collection_uses_provider_dimension():
@@ -60,3 +63,30 @@ def test_upsert_chunks_writes_points_with_payload():
         "text": "a",
         "org_id": "default",
     }
+    assert points[1].payload == {
+        "file_id": "f1",
+        "chunk_index": 1,
+        "text": "b",
+        "org_id": "default",
+    }
+
+
+def test_upsert_chunks_length_mismatch_raises():
+    provider = StubEmbeddingProvider(dimension=16)
+    store = QdrantStore(FakeQdrant(), provider)
+    chunks = [Chunk(0, "a"), Chunk(1, "b")]
+    vectors = provider.embed(["a"])  # 1 vector for 2 chunks
+    with pytest.raises(ValueError):
+        store.upsert_chunks(
+            "org_default_documents", file_id="f1", org_id="default",
+            chunks=chunks, vectors=vectors,
+        )
+
+
+def test_ensure_collection_is_idempotent():
+    provider = StubEmbeddingProvider(dimension=16)
+    fake = FakeQdrant()
+    store = QdrantStore(fake, provider)
+    store.ensure_collection("org_default_documents")
+    store.ensure_collection("org_default_documents")
+    assert fake.collections["org_default_documents"] == 16
