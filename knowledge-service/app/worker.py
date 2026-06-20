@@ -40,12 +40,13 @@ class IngestionPipeline:
             return
         org_id = event.get("org_id", "default")
         file_id = event["data"]["file_id"]
+        kind = event["data"].get("kind", "unknown")
         try:
             self._index(org_id, file_id)
         except Exception as exc:  # noqa: BLE001 - boundary: any failure -> failed status
             logger.exception("indexing failed for %s", file_id)
             self._repo.set_status(file_id, "failed", error=str(exc))
-            self._producer.emit(EventType.FAILED, org_id, {"file_id": file_id, "kind": "unknown"})
+            self._producer.emit(EventType.FAILED, org_id, {"file_id": file_id, "kind": kind})
 
     def _index(self, org_id: str, file_id: str) -> None:
         record = self._repo.get(file_id)

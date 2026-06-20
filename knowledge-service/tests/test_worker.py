@@ -81,6 +81,7 @@ def test_pipeline_indexes_document_and_marks_indexed():
     assert rec["chunk_count"] > 0
     assert vectorstore._client.points["org_default_documents"]
     emitted = [e[0] for e in producer.events]
+    assert EventType.PARSED in emitted
     assert EventType.INDEXED in emitted
 
 
@@ -98,3 +99,5 @@ def test_pipeline_marks_failed_on_missing_record():
     emitted = [e[0] for e in producer.events]
     assert EventType.FAILED in emitted
     assert EventType.INDEXED not in emitted
+    failed = [e for e in producer.events if e[0] == EventType.FAILED][0]
+    assert failed[2]["kind"] == "markdown"
