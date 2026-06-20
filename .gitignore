@@ -46,3 +46,10 @@ Thumbs.db
 logs/
 *.log
 .cache/
+
+# ---- Private Docs ----
+docs/priv/
+.planning/
+
+# ---- Local scratch ----
+.superpowers/
