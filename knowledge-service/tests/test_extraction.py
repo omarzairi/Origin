@@ -22,6 +22,7 @@ def test_supported_kinds():
         ),
         ("text/markdown", "a.md", "markdown"),
         ("text/plain", "a.txt", "markdown"),
+        ("text/plain", "report.docx", "markdown"),
         ("image/png", "a.png", None),
     ],
 )
@@ -30,7 +31,9 @@ def test_kind_for_upload(content_type, filename, expected):
 
 
 def test_extract_markdown():
-    assert "hello world" in extract_text(b"# title\n\nhello world", "markdown")
+    text = extract_text(b"# title\n\nhello world", "markdown")
+    assert "# title" in text
+    assert "hello world" in text
 
 
 def test_extract_docx_roundtrip():
