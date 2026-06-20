@@ -68,14 +68,14 @@ class QdrantStore:
         return resp.points
 
     def add_point(
-        self, collection: str, point_id: str, vector: list[float], payload: dict
+        self, collection: str, pid: str, vector: list[float], payload: dict
     ) -> str:
         self.ensure_collection(collection)
         self._client.upsert(
             collection_name=collection,
-            points=[PointStruct(id=point_id, vector=vector, payload=payload)],
+            points=[PointStruct(id=pid, vector=vector, payload=payload)],
         )
-        return point_id
+        return pid
 
 
 def build_qdrant_store(provider: EmbeddingProvider) -> QdrantStore:
