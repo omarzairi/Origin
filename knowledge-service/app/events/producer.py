@@ -1,7 +1,7 @@
 import json
 from typing import Protocol
 
-from app.events.schema import build_event
+from app.events.schema import TOPIC, build_event
 
 
 class Producer(Protocol):
@@ -12,7 +12,7 @@ class KafkaEventProducer:
     def __init__(self, bootstrap_servers: str):
         from kafka import KafkaProducer
 
-        self._topic = "file.ingestion.events"
+        self._topic = TOPIC
         self._producer = KafkaProducer(
             bootstrap_servers=bootstrap_servers,
             value_serializer=lambda v: json.dumps(v).encode("utf-8"),
