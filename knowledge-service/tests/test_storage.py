@@ -31,3 +31,46 @@ def test_minio_storage_constructs_without_network():
     store = MinioStorage("http://localhost:9000", "k", "s", "bucket")
     # boto3 client is lazy; constructing it must not require a live server.
     assert store._bucket == "bucket"
+
+
+def test_ensure_bucket_creates_when_missing():
+    from botocore.exceptions import ClientError
+
+    from app.storage.minio import MinioStorage
+
+    store = MinioStorage("http://localhost:9000", "k", "s", "bucket")
+
+    class FakeClient:
+        def __init__(self):
+            self.created = False
+
+        def head_bucket(self, Bucket):
+            raise ClientError({"Error": {"Code": "404"}}, "HeadBucket")
+
+        def create_bucket(self, Bucket):
+            self.created = True
+
+    fake = FakeClient()
+    store._client = fake
+    store.ensure_bucket()
+    assert fake.created is True
+
+
+def test_ensure_bucket_reraises_non_404():
+    import pytest
+    from botocore.exceptions import ClientError
+
+    from app.storage.minio import MinioStorage
+
+    store = MinioStorage("http://localhost:9000", "k", "s", "bucket")
+
+    class FakeClient:
+        def head_bucket(self, Bucket):
+            raise ClientError({"Error": {"Code": "403"}}, "HeadBucket")
+
+        def create_bucket(self, Bucket):
+            raise AssertionError("must not create bucket on 403")
+
+    store._client = FakeClient()
+    with pytest.raises(ClientError):
+        store.ensure_bucket()

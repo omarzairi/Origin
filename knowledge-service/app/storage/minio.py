@@ -23,8 +23,11 @@ class MinioStorage:
     def ensure_bucket(self) -> None:
         try:
             self._client.head_bucket(Bucket=self._bucket)
-        except ClientError:
-            self._client.create_bucket(Bucket=self._bucket)
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] in ("404", "NoSuchBucket"):
+                self._client.create_bucket(Bucket=self._bucket)
+            else:
+                raise
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         self._client.put_object(
