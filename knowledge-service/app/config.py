@@ -29,5 +29,9 @@ class Settings(BaseSettings):
     embedding_provider: str = "fastembed"  # fastembed | openai | stub
     embedding_model: str = "BAAI/bge-small-en-v1.5"
 
+    # MCP server
+    mcp_host: str = "0.0.0.0"
+    mcp_port: int = 8004
+
 
 settings = Settings()
