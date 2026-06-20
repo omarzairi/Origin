@@ -10,3 +10,5 @@ python-docx==1.1.2
 qdrant-client==1.12.1
 kafka-python==2.0.2
 fastembed==0.4.2
+mcp==1.12.4
+starlette==0.41.3  # pinned: mcp 1.12.4 pulls starlette 1.x which breaks fastapi 0.115.6
