@@ -20,11 +20,19 @@ function OrbMesh({ intensity }: { intensity: "idle" | "active" }) {
       uColorA: { value: COLOR_A },
       uColorB: { value: COLOR_B },
     }),
-    [amp],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
   );
 
+  useEffect(() => {
+    if (mat.current) mat.current.uniforms.uAmp.value = amp;
+  }, [amp]);
+
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
+
   useFrame((_, delta) => {
-    if (mat.current) mat.current.uniforms.uTime.value += delta * speed;
+    if (mat.current) mat.current.uniforms.uTime.value += delta * speedRef.current;
   });
 
   return (
