@@ -1,108 +1,140 @@
-import { Upload, Clock, Ticket, CheckCircle2, Loader2, Users, Calendar } from "lucide-react";
+"use client";
+
+import { useRef, useState } from "react";
+import { FileAudio, Loader2, Upload } from "lucide-react";
 import { TopNav } from "@/app/components/top-nav";
 import { Eyebrow, Panel } from "@/components/ui/console";
 import { Button } from "@/components/ui/button";
-
-const MEETINGS = [
-  {
-    id: 1,
-    title: "Sprint 14 Planning",
-    date: "Jun 17", time: "10:00 AM", duration: "58 min", participants: 6,
-    transcribed: true, tickets: 7,
-    summary: "Planned capacity, refined the backlog, and assigned 14 story points across 7 tickets.",
-  },
-  {
-    id: 2,
-    title: "PRD Review — Notification System",
-    date: "Jun 16", time: "2:30 PM", duration: "34 min", participants: 4,
-    transcribed: true, tickets: 3,
-    summary: "Reviewed the notification PRD, identified 3 implementation tasks, and agreed on priority.",
-  },
-  {
-    id: 3,
-    title: "Backend Sync — Auth Middleware",
-    date: "Jun 15", time: "11:00 AM", duration: "22 min", participants: 3,
-    transcribed: false, tickets: 0, summary: null,
-  },
-];
+import { ApiError } from "@/lib/api/client";
+import { planMeeting } from "@/lib/api/agents";
+import type { MeetingProposal } from "@/lib/api/types";
 
 export default function MeetingsPage() {
+  const [transcript, setTranscript] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [proposal, setProposal] = useState<MeetingProposal | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  async function run(input: { transcript?: string; file?: File }) {
+    setLoading(true);
+    setError(null);
+    setProposal(null);
+    try {
+      setProposal(await planMeeting(input));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.detail : "Analysis failed");
+    } finally {
+      setLoading(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
+
   return (
     <div className="min-h-screen bg-canvas">
       <TopNav />
-
-      <div className="mx-auto max-w-5xl space-y-8 px-5 py-10 md:px-8 md:py-12">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <Eyebrow>Meeting Intelligence</Eyebrow>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-fg">Meetings</h1>
-            <p className="mt-1.5 text-base text-fg-muted">
-              Transcribe recordings, extract action items, and draft tickets automatically.
-            </p>
-          </div>
-          <Button>
-            <Upload size={15} strokeWidth={2} />
-            Upload recording
-          </Button>
+      <div className="mx-auto max-w-3xl space-y-6 px-5 py-10 md:px-8 md:py-12">
+        <header>
+          <Eyebrow>Meeting Intelligence</Eyebrow>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-fg">Meetings</h1>
+          <p className="mt-1.5 text-base text-fg-muted">
+            Paste a transcript or upload a recording — extract action items, decisions, risks.
+          </p>
         </header>
 
-        <div className="space-y-4">
-          {MEETINGS.map((m) => (
-            <Panel
-              key={m.id}
-              className="p-5 transition-all hover:border-line-strong hover:shadow-md"
+        <Panel className="space-y-4 p-5">
+          <textarea
+            value={transcript}
+            onChange={(e) => setTranscript(e.target.value)}
+            rows={7}
+            placeholder="Paste a meeting transcript…"
+            className="w-full resize-y rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg shadow-xs placeholder:text-fg-faint focus:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent/20"
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={() => run({ transcript })} disabled={loading || !transcript.trim()}>
+              {loading ? <Loader2 size={15} className="animate-spin" /> : null}
+              Analyze transcript
+            </Button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="audio/*"
+              className="hidden"
+              onChange={(e) => e.target.files?.[0] && run({ file: e.target.files[0] })}
+            />
+            <button
+              onClick={() => fileInput.current?.click()}
+              disabled={loading}
+              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg-muted shadow-xs hover:text-fg disabled:opacity-50"
             >
-              <div className="flex items-start justify-between gap-6">
-                <div className="min-w-0 flex-1">
-                  <div className="mb-2 flex flex-wrap items-center gap-2.5">
-                    <h3 className="text-base font-semibold text-fg">{m.title}</h3>
-                    {m.transcribed ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-md bg-ok/10 px-2 py-0.5 text-xs font-medium text-ok">
-                        <CheckCircle2 size={12} strokeWidth={2.2} /> Transcribed
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-md bg-warn/10 px-2 py-0.5 text-xs font-medium text-warn">
-                        <Loader2 size={12} strokeWidth={2.2} className="animate-spin" /> Processing
-                      </span>
-                    )}
-                  </div>
+              <Upload size={15} /> Upload recording
+            </button>
+          </div>
+        </Panel>
 
-                  {m.summary && (
-                    <p className="mb-4 max-w-2xl text-sm leading-relaxed text-fg-muted">
-                      {m.summary}
-                    </p>
-                  )}
+        {error && (
+          <div className="rounded-lg border border-down/30 bg-down/10 px-4 py-3 text-sm text-down">
+            {error}
+          </div>
+        )}
 
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-fg-faint">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Calendar size={12} strokeWidth={2} />
-                      {m.date} · {m.time}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock size={12} strokeWidth={2} />
-                      {m.duration}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users size={12} strokeWidth={2} />
-                      {m.participants} participants
-                    </span>
-                  </div>
-                </div>
+        {loading && (
+          <div className="flex items-center gap-2 text-sm text-fg-muted">
+            <Loader2 size={15} className="animate-spin" /> Transcribing &amp; analyzing…
+          </div>
+        )}
 
-                {m.tickets > 0 && (
-                  <div className="flex flex-shrink-0 flex-col items-end gap-1">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent-strong">
-                      <Ticket size={14} strokeWidth={2} />
-                      {m.tickets}
-                    </span>
-                    <span className="text-xs text-fg-faint">tickets drafted</span>
-                  </div>
-                )}
-              </div>
+        {proposal && (
+          <div className="space-y-5">
+            <Panel className="p-5">
+              <Eyebrow>Summary</Eyebrow>
+              <p className="mt-2 text-sm leading-relaxed text-fg">{proposal.summary || "—"}</p>
+              <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-fg-faint">
+                <FileAudio size={12} /> {proposal.source} · {proposal.transcript_chars} chars
+              </p>
             </Panel>
-          ))}
-        </div>
+
+            <ListPanel title="Action items">
+              {proposal.action_items.map((a, i) => (
+                <li key={i} className="text-sm text-fg">
+                  <span className="font-medium">{a.task}</span>
+                  {a.owner && <span className="text-fg-muted"> — {a.owner}</span>}
+                  {a.context && <span className="block text-xs text-fg-faint">{a.context}</span>}
+                </li>
+              ))}
+            </ListPanel>
+            <ListPanel title="Decisions">
+              {proposal.decisions.map((d, i) => (
+                <li key={i} className="text-sm text-fg">{d}</li>
+              ))}
+            </ListPanel>
+            <ListPanel title="Risks">
+              {proposal.risks.map((r, i) => (
+                <li key={i} className="text-sm text-fg">{r}</li>
+              ))}
+            </ListPanel>
+            <ListPanel title="Topics">
+              {proposal.topics.map((t, i) => (
+                <li key={i} className="text-sm text-fg">{t}</li>
+              ))}
+            </ListPanel>
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+function ListPanel({ title, children }: { title: string; children: React.ReactNode }) {
+  const items = Array.isArray(children) ? children : [children];
+  return (
+    <Panel className="p-5">
+      <Eyebrow>{title}</Eyebrow>
+      {items.length === 0 ? (
+        <p className="mt-2 text-sm text-fg-faint">None.</p>
+      ) : (
+        <ul className="mt-2 space-y-2">{children}</ul>
+      )}
+    </Panel>
   );
 }
