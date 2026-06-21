@@ -41,21 +41,19 @@ export default function ChatPage() {
       <TopNav />
       <div className="flex-1 overflow-auto px-5 py-8 md:px-8">
         {empty ? (
-          loading ? (
-            <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center gap-5 text-center">
+          <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center gap-5 text-center">
+            <Orb size={140} intensity={loading ? "active" : "idle"} />
+            {loading ? (
               <p className="text-sm text-fg-muted">Searching…</p>
-            </div>
-          ) : (
-            <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center gap-5 text-center">
-              <Orb size={140} intensity={loading ? "active" : "idle"} />
+            ) : (
               <div>
                 <h1 className="text-2xl font-semibold tracking-tight text-fg">Search your knowledge base</h1>
                 <p className="mt-2 text-sm leading-relaxed text-fg-muted">
                   Retrieves the most relevant document chunks. (Synthesized answers come in a later release.)
                 </p>
               </div>
-            </div>
-          )
+            )}
+          </div>
         ) : (
           <div className="mx-auto max-w-2xl space-y-6">
             {turns.map((turn) => (
