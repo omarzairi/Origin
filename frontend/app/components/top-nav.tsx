@@ -39,7 +39,7 @@ export function TopNav() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-canvas/80 backdrop-blur-md">
+    <header className="glass sticky top-0 z-30 border-b border-line">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 md:px-8">
         <Link
           href="/"
