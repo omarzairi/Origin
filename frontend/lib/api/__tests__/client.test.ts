@@ -24,4 +24,17 @@ describe("apiFetch", () => {
       detail: "boom",
     });
   });
+
+  it("throws ApiError(0) on network failure", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    await expect(apiFetch("http://x", "/p")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 0,
+    });
+  });
 });
