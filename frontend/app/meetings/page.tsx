@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { FileAudio, Loader2, Upload } from "lucide-react";
+import { Orb } from "@/components/orb/Orb";
 import { TopNav } from "@/app/components/top-nav";
 import { Eyebrow, Panel } from "@/components/ui/console";
 import { Button } from "@/components/ui/button";
@@ -79,8 +80,9 @@ export default function MeetingsPage() {
         )}
 
         {loading && (
-          <div className="flex items-center gap-2 text-sm text-fg-muted">
-            <Loader2 size={15} className="animate-spin" /> Transcribing &amp; analyzing…
+          <div className="flex flex-col items-center gap-3 py-6">
+            <Orb size={84} intensity="active" />
+            <p className="text-sm text-fg-muted">Transcribing &amp; analyzing…</p>
           </div>
         )}
 

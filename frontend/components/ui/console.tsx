@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { OrbFallback } from "@/components/orb/orb-fallback";
 
 /* ------------------------------------------------------------------ *
  * Shared primitives. Pure / server-safe (no hooks, no handlers) so
@@ -35,7 +36,7 @@ export function Mark({ size = 22, className }: { size?: number; className?: stri
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
-      <Mark size={20} className="text-fg" />
+      <OrbFallback size={20} />
       <span className="text-[15px] font-semibold tracking-tight text-fg">Origin</span>
     </span>
   );

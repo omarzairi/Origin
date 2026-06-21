@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Search, Send } from "lucide-react";
+import { FileText, Send } from "lucide-react";
 import { TopNav } from "@/app/components/top-nav";
 import { Button } from "@/components/ui/button";
+import { Orb } from "@/components/orb/Orb";
 import { ApiError } from "@/lib/api/client";
 import { search } from "@/lib/api/knowledge";
 import type { SearchMatch } from "@/lib/api/types";
@@ -40,23 +41,19 @@ export default function ChatPage() {
       <TopNav />
       <div className="flex-1 overflow-auto px-5 py-8 md:px-8">
         {empty ? (
-          loading ? (
-            <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center gap-5 text-center">
+          <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center gap-5 text-center">
+            <Orb size={140} intensity={loading ? "active" : "idle"} />
+            {loading ? (
               <p className="text-sm text-fg-muted">Searching…</p>
-            </div>
-          ) : (
-            <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center gap-5 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft text-accent-strong">
-                <Search size={22} strokeWidth={1.9} />
-              </span>
+            ) : (
               <div>
                 <h1 className="text-2xl font-semibold tracking-tight text-fg">Search your knowledge base</h1>
                 <p className="mt-2 text-sm leading-relaxed text-fg-muted">
                   Retrieves the most relevant document chunks. (Synthesized answers come in a later release.)
                 </p>
               </div>
-            </div>
-          )
+            )}
+          </div>
         ) : (
           <div className="mx-auto max-w-2xl space-y-6">
             {turns.map((turn) => (

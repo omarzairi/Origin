@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { Orb } from "@/components/orb/Orb";
 import { TopNav } from "@/app/components/top-nav";
 import { Eyebrow, Panel } from "@/components/ui/console";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,13 @@ export default function PmPage() {
             Generate backlog
           </Button>
         </Panel>
+
+        {loading && (
+          <div className="flex flex-col items-center gap-3 py-6">
+            <Orb size={84} intensity="active" />
+            <p className="text-sm text-fg-muted">Drafting the backlog…</p>
+          </div>
+        )}
 
         {error && (
           <div className="rounded-lg border border-down/30 bg-down/10 px-4 py-3 text-sm text-down">

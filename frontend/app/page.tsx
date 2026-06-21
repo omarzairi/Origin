@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Mic2, MessageSquare, FileText } from "lucide-react";
+import { ArrowRight, BookOpen, Mic2, MessageSquare } from "lucide-react";
 
 import { TopNav } from "./components/top-nav";
 import { HealthGrid } from "./components/health-grid";
-import { Eyebrow, Mark, StatusDot } from "@/components/ui/console";
+import { Eyebrow, Mark } from "@/components/ui/console";
 import { Button } from "@/components/ui/button";
+import { Orb } from "@/components/orb/Orb";
 
 const CAPABILITIES = [
   {
@@ -36,7 +37,7 @@ export default function Home() {
 
       {/* ── Hero ─────────────────────────────────────────── */}
       <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 hero-glow" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 hero-glow aura" aria-hidden />
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1.05fr_0.95fr]">
           {/* Left — the claim */}
@@ -91,9 +92,9 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Right — product preview */}
-          <div className="reveal lg:pl-4" style={{ animationDelay: "200ms" }}>
-            <HeroPreview />
+          {/* Right — the living signal */}
+          <div className="reveal flex justify-center lg:justify-end lg:pl-4" style={{ animationDelay: "200ms" }}>
+            <Orb size={380} intensity="idle" className="max-w-full" />
           </div>
         </div>
       </section>
@@ -157,46 +158,3 @@ export default function Home() {
   );
 }
 
-/* A small, polished product preview — a grounded RAG answer with sources. */
-function HeroPreview() {
-  return (
-    <div className="rounded-2xl border border-line bg-surface p-2 shadow-lg">
-      <div className="flex items-center justify-between rounded-t-xl px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Mark size={16} className="text-fg" />
-          <span className="text-sm font-medium text-fg">RAG Chat</span>
-        </div>
-        <span className="inline-flex items-center gap-1.5 text-xs text-ok">
-          <StatusDot status="ok" />
-          grounded
-        </span>
-      </div>
-
-      <div className="space-y-4 rounded-xl bg-surface-2/50 p-4">
-        <div className="flex justify-end">
-          <p className="max-w-[80%] rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-sm text-accent-fg">
-            What did we decide in Sprint 14 planning?
-          </p>
-        </div>
-
-        <div className="max-w-[88%] space-y-3">
-          <div className="rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-fg">
-            The team committed 14 points across 7 tickets, prioritizing the notification system and
-            the auth-middleware refactor. The sprint goal is to ship user notifications end-to-end.
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {["Sprint 14 Planning · transcript", "Q3 PRD — Notifications"].map((s) => (
-              <span
-                key={s}
-                className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-xs text-fg-muted"
-              >
-                <FileText size={11} strokeWidth={2} className="text-fg-faint" />
-                {s}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
