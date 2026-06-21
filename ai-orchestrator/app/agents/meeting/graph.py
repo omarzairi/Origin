@@ -25,6 +25,7 @@ def build_meeting_agent(analyzer: MeetingAnalyzer) -> CompiledStateGraph:
         return {"extraction": analyzer.analyze(state["transcript"])}
 
     def assemble(state: MeetingState) -> dict:
+        # state["transcript"] is already stripped by the ingest node
         ext = state["extraction"]
         proposal = MeetingProposal(
             org_id=state["org_id"],

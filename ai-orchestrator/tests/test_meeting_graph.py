@@ -26,6 +26,8 @@ def test_run_assembles_proposal_from_extraction():
 
 
 def test_run_with_empty_extraction_still_assembles():
-    proposal = run_meeting_agent(FakeMeetingAnalyzer(), "org1", "hi", "audio:m.wav")
+    analyzer = FakeMeetingAnalyzer()
+    proposal = run_meeting_agent(analyzer, "org1", "hi", "audio:m.wav")
     assert proposal.source == "audio:m.wav"
     assert proposal.action_items == []
+    assert analyzer.calls == ["hi"]
