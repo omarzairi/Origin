@@ -7,8 +7,6 @@ def test_settings_have_knowledge_service_url():
 
 
 def test_transcriber_defaults():
-    from app.config import Settings
-
-    s = Settings()
+    s = Settings(_env_file=None)
     assert s.transcriber_provider == "faster-whisper"
     assert s.whisper_model == "base"
