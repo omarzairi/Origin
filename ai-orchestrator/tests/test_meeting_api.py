@@ -71,3 +71,21 @@ def test_plan_analyzer_failure_returns_502():
         assert "boom" not in resp.json()["detail"]
     finally:
         app.dependency_overrides[get_meeting_analyzer] = lambda: analyzer
+
+
+def test_plan_transcription_failure_returns_502():
+    class BoomTranscriber:
+        def transcribe(self, audio, filename):
+            raise RuntimeError("boom")
+
+    app.dependency_overrides[get_transcriber] = lambda: BoomTranscriber()
+    try:
+        resp = client.post(
+            "/api/v1/agents/meeting/plan",
+            data={"org_id": "default"},
+            files={"file": ("m.wav", b"\x00\x01", "audio/wav")},
+        )
+        assert resp.status_code == 502
+        assert "boom" not in resp.json()["detail"]
+    finally:
+        app.dependency_overrides[get_transcriber] = lambda: transcriber
