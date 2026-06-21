@@ -8,6 +8,8 @@ class Settings(BaseSettings):
 
     service_name: str = "ai-orchestrator"
     port: int = 8003
+    # Browser clients allowed to call this API (comma-separated origins)
+    cors_origins: str = "http://localhost:3000"
 
     # ---- LLM (multi-provider) ----
     # anthropic (default) | groq | openrouter | ollama | huggingface

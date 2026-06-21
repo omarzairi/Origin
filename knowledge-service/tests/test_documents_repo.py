@@ -50,3 +50,23 @@ def test_set_status_records_error():
     rec = repo.get("f3")
     assert rec["status"] == "failed"
     assert rec["error"] == "boom"
+
+
+def test_list_returns_org_docs_newest_first():
+    import time
+    repo = DocumentsRepo(mongomock.MongoClient().db.documents)
+    for i in range(3):
+        repo.create(
+            file_id=f"f{i}", org_id="default", filename=f"doc{i}.md",
+            mime="text/markdown", kind="markdown", size=10, storage_key=f"k{i}",
+        )
+        time.sleep(0.001)  # ensure different timestamps
+    repo.create(
+        file_id="other", org_id="acme", filename="x.md",
+        mime="text/markdown", kind="markdown", size=10, storage_key="kx",
+    )
+
+    docs = repo.list("default")
+
+    assert [d["_id"] for d in docs] == ["f2", "f1", "f0"]  # newest first
+    assert all(d["org_id"] == "default" for d in docs)
