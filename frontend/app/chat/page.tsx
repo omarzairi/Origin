@@ -8,7 +8,9 @@ import { ApiError } from "@/lib/api/client";
 import { search } from "@/lib/api/knowledge";
 import type { SearchMatch } from "@/lib/api/types";
 
-type Turn = { query: string; matches: SearchMatch[] };
+let turnSeq = 0;
+
+type Turn = { id: number; query: string; matches: SearchMatch[] };
 
 export default function ChatPage() {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -25,7 +27,7 @@ export default function ChatPage() {
     setError(null);
     try {
       const matches = await search(q, "default", "documents", 5);
-      setTurns((t) => [...t, { query: q, matches }]);
+      setTurns((t) => [...t, { id: ++turnSeq, query: q, matches }]);
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Search failed");
     } finally {
@@ -38,21 +40,27 @@ export default function ChatPage() {
       <TopNav />
       <div className="flex-1 overflow-auto px-5 py-8 md:px-8">
         {empty ? (
-          <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center gap-5 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft text-accent-strong">
-              <Search size={22} strokeWidth={1.9} />
-            </span>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-fg">Search your knowledge base</h1>
-              <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-                Retrieves the most relevant document chunks. (Synthesized answers come in a later release.)
-              </p>
+          loading ? (
+            <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center gap-5 text-center">
+              <p className="text-sm text-fg-muted">Searching…</p>
             </div>
-          </div>
+          ) : (
+            <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center gap-5 text-center">
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft text-accent-strong">
+                <Search size={22} strokeWidth={1.9} />
+              </span>
+              <div>
+                <h1 className="text-2xl font-semibold tracking-tight text-fg">Search your knowledge base</h1>
+                <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+                  Retrieves the most relevant document chunks. (Synthesized answers come in a later release.)
+                </p>
+              </div>
+            </div>
+          )
         ) : (
           <div className="mx-auto max-w-2xl space-y-6">
-            {turns.map((turn, i) => (
-              <div key={i} className="space-y-3">
+            {turns.map((turn) => (
+              <div key={turn.id} className="space-y-3">
                 <div className="flex justify-end">
                   <p className="max-w-[80%] rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg">
                     {turn.query}
@@ -85,7 +93,7 @@ export default function ChatPage() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && run()}
+            onKeyDown={(e) => e.key === "Enter" && !loading && run()}
             placeholder="Search across your documents…"
             className="flex-1 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm text-fg shadow-xs placeholder:text-fg-faint focus:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent/20"
           />
