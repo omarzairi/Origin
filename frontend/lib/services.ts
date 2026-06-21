@@ -7,21 +7,21 @@ export type ServiceStatus = "checking" | "ok" | "down";
 export const SERVICES = [
   {
     id: "sprint-service",
-    url: "http://localhost:8001/health",
+    url: `${process.env.NEXT_PUBLIC_SPRINT_API_URL ?? "http://localhost:8001"}/health`,
     label: "Sprint Service",
     short: "sprint",
     area: "Sprint Intelligence",
   },
   {
     id: "knowledge-service",
-    url: "http://localhost:8002/health",
+    url: `${process.env.NEXT_PUBLIC_KNOWLEDGE_API_URL ?? "http://localhost:8002"}/health`,
     label: "Knowledge Service",
     short: "knowledge",
     area: "Knowledge & Meetings",
   },
   {
     id: "ai-orchestrator",
-    url: "http://localhost:8003/health",
+    url: `${process.env.NEXT_PUBLIC_AI_API_URL ?? "http://localhost:8003"}/health`,
     label: "AI Orchestrator",
     short: "orchestrator",
     area: "LangGraph · Multi-provider LLM",
