@@ -95,7 +95,7 @@ export default function MeetingsPage() {
             </Panel>
 
             <ListPanel title="Action items">
-              {proposal.action_items.map((a, i) => (
+              {(proposal.action_items ?? []).map((a, i) => (
                 <li key={i} className="text-sm text-fg">
                   <span className="font-medium">{a.task}</span>
                   {a.owner && <span className="text-fg-muted"> — {a.owner}</span>}
@@ -104,17 +104,17 @@ export default function MeetingsPage() {
               ))}
             </ListPanel>
             <ListPanel title="Decisions">
-              {proposal.decisions.map((d, i) => (
+              {(proposal.decisions ?? []).map((d, i) => (
                 <li key={i} className="text-sm text-fg">{d}</li>
               ))}
             </ListPanel>
             <ListPanel title="Risks">
-              {proposal.risks.map((r, i) => (
+              {(proposal.risks ?? []).map((r, i) => (
                 <li key={i} className="text-sm text-fg">{r}</li>
               ))}
             </ListPanel>
             <ListPanel title="Topics">
-              {proposal.topics.map((t, i) => (
+              {(proposal.topics ?? []).map((t, i) => (
                 <li key={i} className="text-sm text-fg">{t}</li>
               ))}
             </ListPanel>
