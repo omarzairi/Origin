@@ -8,6 +8,8 @@ class Settings(BaseSettings):
 
     service_name: str = "knowledge-service"
     port: int = 8002
+    # Browser clients allowed to call this API (comma-separated origins)
+    cors_origins: str = "http://localhost:3000"
 
     qdrant_url: str = "http://localhost:6333"
     mongo_url: str = "mongodb://origin:origin@localhost:27017"
