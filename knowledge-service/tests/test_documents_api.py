@@ -98,6 +98,8 @@ def test_list_documents_returns_uploaded():
     docs = resp.json()["documents"]
     assert len(docs) >= 2
     assert {"file_id", "status", "kind", "filename", "chunk_count", "error"} <= docs[0].keys()
+    filenames = {d["filename"] for d in docs}
+    assert {"a.md", "b.md"} <= filenames
 
 
 def test_list_documents_empty_for_unknown_org():

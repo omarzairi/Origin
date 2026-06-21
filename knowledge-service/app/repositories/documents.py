@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from pymongo import DESCENDING
 from pymongo.collection import Collection
 
 VALID_STATUSES = {"pending", "processing", "indexed", "failed"}
@@ -68,7 +69,6 @@ class DocumentsRepo:
         return self._c.find_one({"_id": file_id})
 
     def list(self, org_id: str, limit: int = 50) -> list[dict]:
-        from pymongo import DESCENDING
         cursor = (
             self._c.find({"org_id": org_id})
             .sort("created_at", DESCENDING)
