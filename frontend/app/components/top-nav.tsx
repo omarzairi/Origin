@@ -9,6 +9,7 @@ import { useServiceHealth } from "@/lib/services";
 const NAV = [
   { href: "/knowledge", label: "Knowledge" },
   { href: "/meetings", label: "Meetings" },
+  { href: "/pm", label: "Planning" },
   { href: "/chat", label: "Chat" },
 ];
 
