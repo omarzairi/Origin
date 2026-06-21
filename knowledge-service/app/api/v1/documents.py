@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 
 from app.config import settings
@@ -41,6 +41,28 @@ async def upload_document(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
     except FileTooLargeError as exc:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, str(exc)) from exc
+
+
+@router.get("/documents")
+async def list_documents(
+    org_id: str = Query("default", min_length=1),
+    limit: int = Query(50, ge=1, le=200),
+    repo: DocumentsRepo = Depends(get_repo),  # noqa: B008
+) -> dict:
+    records = await run_in_threadpool(repo.list, org_id, limit)
+    return {
+        "documents": [
+            {
+                "file_id": r["_id"],
+                "status": r["status"],
+                "kind": r["kind"],
+                "filename": r["filename"],
+                "chunk_count": r["chunk_count"],
+                "error": r["error"],
+            }
+            for r in records
+        ]
+    }
 
 
 @router.get("/documents/{file_id}")

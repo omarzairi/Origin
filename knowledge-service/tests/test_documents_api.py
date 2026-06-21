@@ -83,3 +83,24 @@ def test_get_document_content_returns_extracted_text():
 
 def test_get_document_content_unknown_returns_404():
     assert client.get("/api/v1/documents/missing/content").status_code == 404
+
+
+def test_list_documents_returns_uploaded():
+    # upload two docs, then list
+    for name in ("a.md", "b.md"):
+        client.post(
+            "/api/v1/documents",
+            files={"file": (name, b"# hi", "text/markdown")},
+            data={"org_id": "default"},
+        )
+    resp = client.get("/api/v1/documents", params={"org_id": "default"})
+    assert resp.status_code == 200
+    docs = resp.json()["documents"]
+    assert len(docs) >= 2
+    assert {"file_id", "status", "kind", "filename", "chunk_count", "error"} <= docs[0].keys()
+
+
+def test_list_documents_empty_for_unknown_org():
+    resp = client.get("/api/v1/documents", params={"org_id": "nobody"})
+    assert resp.status_code == 200
+    assert resp.json()["documents"] == []
