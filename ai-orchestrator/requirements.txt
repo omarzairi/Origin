@@ -15,3 +15,6 @@ langchain-anthropic==0.3.1
 langchain-openai==0.2.14
 langchain-groq==0.2.1
 langchain-ollama==0.2.2
+
+# Cross-service HTTP (DocumentSource → knowledge-service)
+httpx==0.28.1

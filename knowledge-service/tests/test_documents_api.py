@@ -67,3 +67,19 @@ def test_upload_unsupported_type_returns_400():
 
 def test_get_unknown_document_returns_404():
     assert client.get("/api/v1/documents/missing").status_code == 404
+
+
+def test_get_document_content_returns_extracted_text():
+    file_id = "c1"
+    storage.objects[f"default/{file_id}/note.md"] = b"# Title\n\nbody text"
+    repo.create(
+        file_id=file_id, org_id="default", filename="note.md", mime="text/markdown",
+        kind="markdown", size=18, storage_key=f"default/{file_id}/note.md",
+    )
+    resp = client.get(f"/api/v1/documents/{file_id}/content")
+    assert resp.status_code == 200
+    assert "body text" in resp.json()["text"]
+
+
+def test_get_document_content_unknown_returns_404():
+    assert client.get("/api/v1/documents/missing/content").status_code == 404
