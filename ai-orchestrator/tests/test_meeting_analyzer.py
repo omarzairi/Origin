@@ -19,3 +19,11 @@ def test_fake_returns_canned_and_records_calls():
 
 def test_fake_defaults_to_empty_extraction():
     assert FakeMeetingAnalyzer().analyze("x").action_items == []
+
+
+def test_fake_deep_copy_isolates_stored_extraction():
+    canned = MeetingExtraction(decisions=["original"])
+    analyzer = FakeMeetingAnalyzer(canned)
+    result = analyzer.analyze("t")
+    result.decisions.append("mutated")  # mutate the returned copy
+    assert analyzer.analyze("t").decisions == ["original"]  # stored extraction unchanged
