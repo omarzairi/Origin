@@ -28,5 +28,10 @@ class Settings(BaseSettings):
     # ---- Cross-service ----
     knowledge_service_url: str = "http://localhost:8002"
 
+    # ---- Transcription (multi-provider; local default needs no key) ----
+    # faster-whisper (default, local CPU) | future: groq | openai
+    transcriber_provider: str = "faster-whisper"
+    whisper_model: str = "base"
+
 
 settings = Settings()

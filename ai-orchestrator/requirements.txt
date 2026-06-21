@@ -18,3 +18,7 @@ langchain-ollama==0.2.2
 
 # Cross-service HTTP (DocumentSource → knowledge-service)
 httpx==0.28.1
+
+# Meeting transcription (local Whisper) + multipart upload parsing
+faster-whisper==1.1.0
+python-multipart==0.0.20
