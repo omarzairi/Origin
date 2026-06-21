@@ -12,10 +12,5 @@ def test_health():
 
 
 def test_cors_allows_frontend_origin():
-    from fastapi.testclient import TestClient
-
-    from app.main import app
-
-    client = TestClient(app)
     resp = client.get("/health", headers={"Origin": "http://localhost:3000"})
     assert resp.headers.get("access-control-allow-origin") == "http://localhost:3000"
