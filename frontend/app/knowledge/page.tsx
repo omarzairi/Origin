@@ -54,6 +54,7 @@ export default function KnowledgePage() {
       setError(e instanceof ApiError ? e.detail : "Upload failed");
     } finally {
       setUploading(false);
+      if (fileInput.current) fileInput.current.value = "";
     }
   }
 
