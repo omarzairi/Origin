@@ -1,33 +1,35 @@
-from pydantic import BaseModel
 from uuid import UUID
 from datetime import date
-from typing import Optional
+from pydantic import BaseModel
 from app.models import SprintStatus
+
 
 class SprintCreate(BaseModel):
     org_id: str
     name: str
-    goal: Optional[str] = None
-    start_date: Optional[date] = None
-    end_date: Optional[date] = None
+    goal: str | None = None
+    start_date: date | None = None
+    end_date: date | None = None
     planned_points: int = 0
 
+
 class SprintUpdate(BaseModel):
-    name: Optional[str] = None
-    goal: Optional[str] = None
-    status: Optional[SprintStatus] = None
-    completed_points: Optional[int] = None
+    name: str | None = None
+    goal: str | None = None
+    status: SprintStatus | None = None
+    completed_points: int | None = None
+
 
 class SprintResponse(BaseModel):
     id: UUID
     org_id: str
     name: str
-    goal: Optional[str]
+    goal: str | None
     status: SprintStatus
-    start_date: Optional[date]
-    end_date: Optional[date]
+    start_date: date | None
+    end_date: date | None
     planned_points: int
     completed_points: int
-    velocity_avg: Optional[float]
+    velocity_avg: float | None
 
     model_config = {"from_attributes": True}
