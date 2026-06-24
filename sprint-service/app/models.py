@@ -1,0 +1,27 @@
+from sqlalchemy import Column, String, Date, Integer, Float, Text, Enum
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import DeclarativeBase
+import uuid, enum
+
+class Base(DeclarativeBase):
+    pass
+
+class SprintStatus(str, enum.Enum):
+    active = "active"
+    planned = "planned"
+    completed = "completed"
+
+class Sprint(Base):
+    __tablename__ = "sprints"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    org_id = Column(String(100), nullable=False, index=True)
+    name = Column(String(255), nullable=False)
+    goal = Column(Text, nullable=True)
+    status = Column(Enum(SprintStatus), default=SprintStatus.planned)
+    start_date = Column(Date, nullable=True)
+    end_date = Column(Date, nullable=True)
+    planned_points = Column(Integer, default=0)
+    completed_points = Column(Integer, default=0)
+    velocity_avg = Column(Float, nullable=True)
+    jira_sprint_id = Column(String(100), nullable=True)

@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     service_name: str = "sprint-service"
     port: int = 8001
 
-    database_url: str = "postgresql://origin:origin@localhost:5432/origin"
+    database_url: str = "postgresql://origin@localhost:5432/origin"
     kafka_bootstrap_servers: str = "localhost:9092"
 
 
