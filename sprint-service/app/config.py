@@ -12,5 +12,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://origin@localhost:5432/origin"
     kafka_bootstrap_servers: str = "localhost:9092"
 
+    jira_client_id: str = ""
+    jira_client_secret: str = ""
+    jira_redirect_uri: str = "http://localhost:8001/api/v1/jira/callback"
+
 
 settings = Settings()
