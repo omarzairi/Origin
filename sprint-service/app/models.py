@@ -1,6 +1,8 @@
 from sqlalchemy import Column, String, Date, Integer, Float, Text, Enum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy import DateTime
+from datetime import datetime
 import uuid, enum
 
 class Base(DeclarativeBase):
@@ -25,3 +27,13 @@ class Sprint(Base):
     completed_points = Column(Integer, default=0)
     velocity_avg = Column(Float, nullable=True)
     jira_sprint_id = Column(String(100), nullable=True)
+
+class JiraToken(Base):
+    __tablename__ = "jira_tokens"
+    
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    org_id = Column(String(100), nullable=False)
+    access_token = Column(Text, nullable=False)
+    refresh_token = Column(Text, nullable=True)
+    expires_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
