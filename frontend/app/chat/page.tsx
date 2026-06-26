@@ -42,16 +42,18 @@ export default function ChatPage() {
       { id, question, answer: "", citations: [], streaming: true },
     ]);
 
-    await streamChat(question, {
-      onSources: (citations) => patch(id, { citations }),
-      onToken: (token) => setTurns((all) =>
-        all.map((t) => (t.id === id ? { ...t, answer: t.answer + token } : t)),
-      ),
-      onError: (message) => setError(message),
-    });
-
-    patch(id, { streaming: false });
-    setBusy(false);
+    try {
+      await streamChat(question, {
+        onSources: (citations) => patch(id, { citations }),
+        onToken: (token) => setTurns((all) =>
+          all.map((t) => (t.id === id ? { ...t, answer: t.answer + token } : t)),
+        ),
+        onError: (message) => setError(message),
+      });
+    } finally {
+      patch(id, { streaming: false });
+      setBusy(false);
+    }
   }
 
   return (
