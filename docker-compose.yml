@@ -10,6 +10,7 @@ name: origin
 services:
   # ---- Data plane ---------------------------------------------------------
   postgres:
+    profiles: ["local-db"]
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-origin}
@@ -24,6 +25,7 @@ services:
       retries: 5
 
   mongo:
+    profiles: ["local-db"]
     image: mongo:7
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-origin}
@@ -82,7 +84,8 @@ services:
     environment:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
-    ports: ["8080:8080"]
+    # Host 8081 — Oracle TNS Listener often occupies 8080 on Windows dev machines.
+    ports: ["8081:8080"]
 
   # ---- Application services (profile: apps) -------------------------------
   sprint-service:
@@ -92,7 +95,7 @@ services:
     environment:
       SPRINT_SERVICE_PORT: 8001
     ports: ["8001:8001"]
-    depends_on: [postgres, kafka]
+    depends_on: [kafka]
 
   knowledge-service:
     profiles: ["apps"]
@@ -101,14 +104,14 @@ services:
     environment:
       KNOWLEDGE_SERVICE_PORT: 8002
     ports: ["8002:8002"]
-    depends_on: [qdrant, mongo, kafka]
+    depends_on: [qdrant, kafka]
 
   knowledge-worker:
     profiles: ["apps"]
     build: ./knowledge-service
     env_file: .env
     command: ["python", "-m", "app.worker"]
-    depends_on: [qdrant, mongo, kafka, minio]
+    depends_on: [qdrant, kafka, minio]
 
   knowledge-mcp:
     profiles: ["apps"]
@@ -125,7 +128,7 @@ services:
     environment:
       AI_ORCHESTRATOR_PORT: 8003
     ports: ["8003:8003"]
-    depends_on: [redis, mongo, kafka]
+    depends_on: [redis, kafka]
 
   frontend:
     profiles: ["apps"]

@@ -1,12 +1,9 @@
-"use client";
-
-import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
-import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { OrbFallback } from "./orb-fallback";
 
-const OrbScene = dynamic(() => import("./orb-scene"), { ssr: false });
-
+/** The intelligence mark used across Origin — home hero, chat, agent
+ *  thinking states. A soft multicolor gradient orb; `active` reads as
+ *  "thinking". Server-safe and dependency-free. */
 export function Orb({
   size,
   intensity = "idle",
@@ -16,14 +13,12 @@ export function Orb({
   intensity?: "idle" | "active";
   className?: string;
 }) {
-  const reduced = usePrefersReducedMotion();
   return (
     <div
       className={cn("relative grid place-items-center", className)}
       style={{ width: size, height: size }}
     >
-      <div className="orb-halo absolute inset-[12%] rounded-full" aria-hidden />
-      {reduced ? <OrbFallback size={size * 0.78} /> : <OrbScene intensity={intensity} />}
+      <OrbFallback size={size} intensity={intensity} />
     </div>
   );
 }

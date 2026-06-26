@@ -1,14 +1,27 @@
+import json
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from app.agents.chat.graph import run_chat
+from app.agents.chat.synthesizer import ChatSynthesizer
 from app.agents.document_source import DocumentNotFoundError, DocumentSource
+from app.agents.knowledge_search import KnowledgeSearch
 from app.agents.meeting.analyzer import MeetingAnalyzer
 from app.agents.meeting.graph import run_meeting_agent
 from app.agents.pm.graph import run_pm_agent
 from app.agents.pm.planner import Planner
 from app.agents.transcription import Transcriber
-from app.dependencies import get_document_source, get_meeting_analyzer, get_planner, get_transcriber
+from app.dependencies import (
+    get_chat_synthesizer,
+    get_document_source,
+    get_knowledge_search,
+    get_meeting_analyzer,
+    get_planner,
+    get_transcriber,
+)
 
 router = APIRouter(tags=["agents"])
 
@@ -17,6 +30,12 @@ class PMPlanRequest(BaseModel):
     org_id: str = "default"
     prd_text: str | None = None
     file_id: str | None = None
+
+
+class ChatRequest(BaseModel):
+    org_id: str = "default"
+    question: str
+    collection: str = "documents"
 
 
 @router.post("/agents/pm/plan")
@@ -104,3 +123,35 @@ async def meeting_plan(
         ) from exc
 
     return {"proposal": proposal.model_dump()}
+
+
+def _sse(event: str, data: object) -> str:
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+@router.post("/agents/chat")
+async def chat(
+    body: ChatRequest,
+    search: KnowledgeSearch = Depends(get_knowledge_search),  # noqa: B008
+    synthesizer: ChatSynthesizer = Depends(get_chat_synthesizer),  # noqa: B008
+) -> StreamingResponse:
+    question = body.question.strip()
+    if not question:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "question must not be empty"
+        )
+
+    async def frames():
+        try:
+            async for kind, payload in run_chat(
+                search, synthesizer, body.org_id, question, body.collection
+            ):
+                if kind == "sources":
+                    yield _sse("sources", [c.model_dump() for c in payload])
+                else:
+                    yield _sse("token", payload)
+            yield _sse("done", {})
+        except Exception:  # noqa: BLE001 - boundary: retrieval/LLM failure
+            yield _sse("error", "chat failed")
+
+    return StreamingResponse(frames(), media_type="text/event-stream")
