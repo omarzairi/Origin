@@ -5,8 +5,8 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { orbFragment, orbVertex } from "./orb-shaders";
 
-const COLOR_A = new THREE.Color("#ff9a3c"); // warm highlight
-const COLOR_B = new THREE.Color("#e8460a"); // deep orange
+const COLOR_A = new THREE.Color("#ffe3b0"); // luminous cream-gold highlight
+const COLOR_B = new THREE.Color("#ff7a1f"); // vibrant solar base
 
 function OrbMesh({ intensity }: { intensity: "idle" | "active" }) {
   const mat = useRef<THREE.ShaderMaterial>(null);

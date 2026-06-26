@@ -12,10 +12,10 @@ export function OrbFallback({ size, className }: { size: number; className?: str
         width: size,
         height: size,
         background:
-          "radial-gradient(35% 35% at 38% 32%, hsl(28 100% 72% / 0.95), transparent 60%)," +
-          "radial-gradient(60% 60% at 65% 70%, hsl(18 95% 52% / 0.85), transparent 70%)," +
-          "radial-gradient(50% 50% at 50% 50%, hsl(22 96% 56% / 0.9), hsl(16 90% 40% / 0.6) 70%)",
-        boxShadow: "0 0 40px hsl(22 96% 56% / 0.45)",
+          "radial-gradient(35% 35% at 38% 32%, hsl(34 100% 82% / 0.97), transparent 60%)," +
+          "radial-gradient(60% 60% at 65% 70%, hsl(24 100% 60% / 0.9), transparent 70%)," +
+          "radial-gradient(50% 50% at 50% 50%, hsl(26 100% 62% / 0.92), hsl(20 100% 50% / 0.7) 70%)",
+        boxShadow: "0 0 44px hsl(24 100% 58% / 0.5)",
         filter: "blur(0.4px)",
       }}
     />

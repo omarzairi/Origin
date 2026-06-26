@@ -43,8 +43,9 @@ uniform vec3 uColorB;
 varying vec3 vNormal;
 varying float vDisp;
 void main(){
-  float fres = pow(1.0 - abs(vNormal.z), 2.2);
+  // Wider, brighter fresnel rim so the edge halos with light (luminous, not molten).
+  float fres = pow(1.0 - abs(vNormal.z), 2.0);
   vec3 base = mix(uColorB, uColorA, smoothstep(-0.6, 0.8, vDisp));
-  vec3 col = base + fres * 0.6;
+  vec3 col = base + fres * 0.9;
   gl_FragColor = vec4(col, 1.0);
 }`;
