@@ -26,11 +26,11 @@
   --fg-muted: 28 6% 42%;
   --fg-faint: 30 6% 45%; /* AA for the small text this actually renders */
 
-  /* warm signal accent — orange */
-  --accent: 20 90% 41%; /* brand fill — white text clears 4.5:1 */
-  --accent-strong: 19 92% 38%; /* accent as text/links/hover (AA on tints) */
-  --accent-fg: 0 0% 100%; /* text on accent fill */
-  --accent-soft: 30 90% 96%; /* faint orange tint background */
+  /* signal accent — vibrant solar orange */
+  --accent: 24 100% 56%; /* bright fill — dark ink (accent-fg) clears 4.5:1 */
+  --accent-strong: 21 96% 39%; /* accent as text/links on light (AA ~4.6:1 on white) */
+  --accent-fg: 22 80% 12%; /* deep warm ink on the bright fill */
+  --accent-soft: 28 100% 95%; /* faint warm tint background */
 
   /* status (desaturated; tuned for AA as text on the /10 tinted badges) */
   --ok: 150 52% 31%;
@@ -60,11 +60,11 @@
   --fg-muted: 32 8% 62%;
   --fg-faint: 30 7% 52%; /* AA on the dark canvas */
 
-  /* warm signal accent — brighter orange on dark */
-  --accent: 24 95% 58%;
-  --accent-strong: 26 96% 66%;
-  --accent-fg: 24 65% 9%; /* dark text on bright-orange fill */
-  --accent-soft: 26 60% 16%;
+  /* signal accent — solar orange, lifted for dark surfaces */
+  --accent: 24 100% 62%;
+  --accent-strong: 28 100% 71%; /* link/text on dark (AA on canvas) */
+  --accent-fg: 22 80% 10%; /* deep ink on the bright fill */
+  --accent-soft: 26 65% 17%;
 
   --ok: 150 46% 52%;
   --warn: 38 92% 60%;
