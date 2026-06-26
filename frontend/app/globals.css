@@ -168,6 +168,19 @@
   animation: orb-breathe 5.5s ease-in-out infinite;
 }
 
+/* slow holographic drift for the multicolor orb body */
+@keyframes orb-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.orb-spin {
+  animation: orb-spin 22s linear infinite;
+}
+.orb-spin-fast {
+  animation: orb-spin 9s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal {
     opacity: 1;
@@ -175,6 +188,8 @@
   }
   .status-ping,
   .orb-breathe,
+  .orb-spin,
+  .orb-spin-fast,
   .animate-bounce,
   .animate-spin,
   .animate-pulse {
