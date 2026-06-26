@@ -82,12 +82,22 @@ export default function ChatPage() {
                   </p>
                 </div>
                 <div className="rounded-2xl rounded-bl-md border border-line bg-surface px-5 py-4 shadow-sm">
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg">
-                    {turn.answer}
-                    {turn.streaming && (
-                      <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-accent align-middle" />
-                    )}
-                  </p>
+                  {turn.streaming && (
+                    <div className="mb-3 flex items-center gap-2.5">
+                      <Orb size={34} intensity="active" />
+                      {turn.answer === "" && (
+                        <span className="text-sm text-fg-muted">Thinking…</span>
+                      )}
+                    </div>
+                  )}
+                  {turn.answer !== "" && (
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg">
+                      {turn.answer}
+                      {turn.streaming && (
+                        <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-accent align-middle" />
+                      )}
+                    </p>
+                  )}
                   {turn.citations.length > 0 && (
                     <div className="mt-4 space-y-2 border-t border-line pt-3">
                       {turn.citations.map((c, i) => (
