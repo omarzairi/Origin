@@ -20,6 +20,7 @@ export function parseSseFrames(buffer: string): { frames: SseFrame[]; rest: stri
       if (line.startsWith("event:")) event = line.slice(6).trim();
       else if (line.startsWith("data:")) data += line.slice(5).trim();
     }
+    if (!data) continue;
     frames.push({ event, data: JSON.parse(data) } as SseFrame);
   }
   return { frames, rest };
@@ -61,16 +62,22 @@ export async function streamChat(
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const { frames, rest } = parseSseFrames(buffer);
-    buffer = rest;
-    for (const frame of frames) {
-      if (frame.event === "sources") handlers.onSources?.(frame.data);
-      else if (frame.event === "token") handlers.onToken?.(frame.data);
-      else if (frame.event === "error") handlers.onError?.(frame.data);
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const { frames, rest } = parseSseFrames(buffer);
+      buffer = rest;
+      for (const frame of frames) {
+        if (frame.event === "sources") handlers.onSources?.(frame.data);
+        else if (frame.event === "token") handlers.onToken?.(frame.data);
+        else if (frame.event === "error") handlers.onError?.(frame.data);
+      }
+    }
+  } catch (err) {
+    if (!(err instanceof DOMException && err.name === "AbortError")) {
+      handlers.onError?.("Stream interrupted");
     }
   }
 }
