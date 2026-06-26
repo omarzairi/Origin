@@ -168,17 +168,46 @@
   animation: orb-breathe 5.5s ease-in-out infinite;
 }
 
-/* slow holographic drift for the multicolor orb body */
-@keyframes orb-spin {
+/* lively voice-orb motion: two counter-churning smoke layers + a fast
+   multicolor glow pulse (no slow scale "breathing") */
+@keyframes orb-churn {
   to {
-    transform: rotate(1turn);
+    transform: rotate(360deg);
   }
 }
-.orb-spin {
-  animation: orb-spin 22s linear infinite;
+@keyframes orb-churn-rev {
+  to {
+    transform: rotate(-360deg);
+  }
 }
-.orb-spin-fast {
-  animation: orb-spin 9s linear infinite;
+@keyframes orb-glow {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.04);
+  }
+}
+.orb-churn {
+  animation: orb-churn 6.5s linear infinite;
+}
+.orb-churn--fast {
+  animation: orb-churn 3.4s linear infinite;
+}
+.orb-churn-rev {
+  animation: orb-churn-rev 8.5s linear infinite;
+}
+.orb-churn-rev--fast {
+  animation: orb-churn-rev 4.4s linear infinite;
+}
+.orb-glow {
+  animation: orb-glow 1.9s ease-in-out infinite;
+}
+.orb-glow--fast {
+  animation: orb-glow 1s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -188,8 +217,12 @@
   }
   .status-ping,
   .orb-breathe,
-  .orb-spin,
-  .orb-spin-fast,
+  .orb-churn,
+  .orb-churn--fast,
+  .orb-churn-rev,
+  .orb-churn-rev--fast,
+  .orb-glow,
+  .orb-glow--fast,
   .animate-bounce,
   .animate-spin,
   .animate-pulse {
