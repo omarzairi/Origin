@@ -53,3 +53,10 @@ export interface BacklogProposal {
   requirement_count: number;
   epics: Epic[];
 }
+
+export interface Citation {
+  file_id: string | null;
+  filename: string | null;
+  snippet: string;
+  score: number;
+}
