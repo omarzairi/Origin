@@ -23,6 +23,7 @@ def test_chat_streams_sources_tokens_and_done():
     assert "event: token" in body
     assert '"Hel"' in body and '"lo"' in body
     assert "event: done" in body
+    assert body.index("event: sources") < body.index("event: token") < body.index("event: done")
 
 
 def test_chat_no_match_streams_grounded_message():
@@ -49,6 +50,8 @@ def test_chat_synthesizer_failure_emits_error_frame():
     try:
         body = client.post("/api/v1/agents/chat", json={"question": "hi?"}).text
         assert "event: error" in body
+        assert "boom" not in body
+        assert "RuntimeError" not in body
     finally:
         app.dependency_overrides[get_chat_synthesizer] = lambda: FakeChatSynthesizer(
             tokens=["Hel", "lo"]
