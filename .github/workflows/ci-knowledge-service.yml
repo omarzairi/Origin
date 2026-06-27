@@ -21,7 +21,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt ruff pytest httpx
+          pip install -r requirements.txt ruff pytest httpx mongomock
       - name: Lint (ruff)
         run: ruff check .
       - name: Test (pytest)
