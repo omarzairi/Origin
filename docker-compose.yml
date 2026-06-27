@@ -15,9 +15,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-origin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-origin}
       POSTGRES_DB: ${POSTGRES_DB:-origin}
+      POSTGRES_HOST_AUTH_METHOD: trust
     ports: ["5432:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
+
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-origin}"]
       interval: 10s
       timeout: 5s
@@ -73,17 +75,23 @@ services:
     environment:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
-    ports: ["8080:8080"]
+    ports: ["8888:8080"]
 
   # ---- Application services (profile: apps) -------------------------------
   sprint-service:
     profiles: ["apps"]
     build: ./sprint-service
-    env_file: .env
+    env_file: .env.example 
+    volumes:
+    - ./sprint-service/app:/app/app
     environment:
       SPRINT_SERVICE_PORT: 8001
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      DATABASE_URL: postgresql+asyncpg://origin:origin@postgres:5432/origin
     ports: ["8001:8001"]
     depends_on: [postgres, kafka]
+    
+       
 
   knowledge-service:
     profiles: ["apps"]
