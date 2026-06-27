@@ -23,25 +23,18 @@ from app.dependencies import (
     get_transcriber,
 )
 
-<<<<<<< HEAD
 # ============================================
-# IMPORTS DE TES AGENTS (AJOUTÉS)
+# IMPORTS DE TES AGENTS (TOI)
 # ============================================
 from app.agents.scrum_master import run_scrum_master_agent
 from app.agents.sprint_risk import run_sprint_risk_agent
 
 router = APIRouter(tags=["agents"])
 
-
 # ============================================
 # CLASSES EXISTANTES (Omar)
 # ============================================
 
-=======
-router = APIRouter(tags=["agents"])
-
-
->>>>>>> origin/main
 class PMPlanRequest(BaseModel):
     org_id: str = "default"
     prd_text: str | None = None
@@ -54,9 +47,8 @@ class ChatRequest(BaseModel):
     collection: str = "documents"
 
 
-<<<<<<< HEAD
 # ============================================
-# TES CLASSES POUR SCRUM MASTER (AJOUTÉES)
+# TES CLASSES POUR SCRUM MASTER (TOI)
 # ============================================
 
 class ScrumPlanRequest(BaseModel):
@@ -66,7 +58,7 @@ class ScrumPlanRequest(BaseModel):
 
 
 # ============================================
-# TES CLASSES POUR SPRINT RISK (AJOUTÉES)
+# TES CLASSES POUR SPRINT RISK (TOI)
 # ============================================
 
 class RiskAnalysisRequest(BaseModel):
@@ -78,7 +70,7 @@ class RiskAnalysisRequest(BaseModel):
 
 
 # ============================================
-# ROUTES EXISTANTES (Omar)
+# ROUTES DE OMAR
 # ============================================
 
 @router.post("/agents/pm/plan")
@@ -90,17 +82,6 @@ async def pm_plan(
     has_text = bool(body.prd_text and body.prd_text.strip())
     has_file = bool(body.file_id)
     if has_text == has_file:
-=======
-@router.post("/agents/pm/plan")
-async def pm_plan(
-    body: PMPlanRequest,
-    planner: Planner = Depends(get_planner),  # noqa: B008 - FastAPI dependency
-    document_source: DocumentSource = Depends(get_document_source),  # noqa: B008
-) -> dict:
-    has_text = bool(body.prd_text and body.prd_text.strip())
-    has_file = bool(body.file_id)
-    if has_text == has_file:  # neither, or both
->>>>>>> origin/main
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "provide exactly one of prd_text or file_id",
@@ -127,11 +108,7 @@ async def pm_plan(
         proposal = await run_in_threadpool(
             run_pm_agent, planner, body.org_id, prd_text, source
         )
-<<<<<<< HEAD
     except Exception as exc:
-=======
-    except Exception as exc:  # noqa: BLE001 - boundary: planner/LLM failure
->>>>>>> origin/main
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY, "planning failed"
         ) from exc
@@ -143,7 +120,6 @@ async def pm_plan(
 async def meeting_plan(
     org_id: str = Form("default"),
     transcript: str | None = Form(None),
-<<<<<<< HEAD
     file: UploadFile | None = File(None),
     analyzer: MeetingAnalyzer = Depends(get_meeting_analyzer),
     transcriber: Transcriber = Depends(get_transcriber),
@@ -151,15 +127,6 @@ async def meeting_plan(
     has_text = bool(transcript and transcript.strip())
     has_file = file is not None
     if has_text == has_file:
-=======
-    file: UploadFile | None = File(None),  # noqa: B008
-    analyzer: MeetingAnalyzer = Depends(get_meeting_analyzer),  # noqa: B008
-    transcriber: Transcriber = Depends(get_transcriber),  # noqa: B008
-) -> dict:
-    has_text = bool(transcript and transcript.strip())
-    has_file = file is not None
-    if has_text == has_file:  # neither, or both
->>>>>>> origin/main
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "provide exactly one of transcript or file",
@@ -171,11 +138,7 @@ async def meeting_plan(
         audio = await file.read()
         try:
             text = await run_in_threadpool(transcriber.transcribe, audio, file.filename)
-<<<<<<< HEAD
         except Exception as exc:
-=======
-        except Exception as exc:  # noqa: BLE001 - boundary: transcription failure
->>>>>>> origin/main
             raise HTTPException(
                 status.HTTP_502_BAD_GATEWAY, "transcription failed"
             ) from exc
@@ -189,11 +152,7 @@ async def meeting_plan(
         proposal = await run_in_threadpool(
             run_meeting_agent, analyzer, org_id, text, source
         )
-<<<<<<< HEAD
     except Exception as exc:
-=======
-    except Exception as exc:  # noqa: BLE001 - boundary: analyzer/LLM failure
->>>>>>> origin/main
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY, "analysis failed"
         ) from exc
@@ -208,13 +167,8 @@ def _sse(event: str, data: object) -> str:
 @router.post("/agents/chat")
 async def chat(
     body: ChatRequest,
-<<<<<<< HEAD
     search: KnowledgeSearch = Depends(get_knowledge_search),
     synthesizer: ChatSynthesizer = Depends(get_chat_synthesizer),
-=======
-    search: KnowledgeSearch = Depends(get_knowledge_search),  # noqa: B008
-    synthesizer: ChatSynthesizer = Depends(get_chat_synthesizer),  # noqa: B008
->>>>>>> origin/main
 ) -> StreamingResponse:
     question = body.question.strip()
     if not question:
@@ -232,7 +186,6 @@ async def chat(
                 else:
                     yield _sse("token", payload)
             yield _sse("done", {})
-<<<<<<< HEAD
         except Exception:
             yield _sse("error", "chat failed")
 
@@ -240,21 +193,13 @@ async def chat(
 
 
 # ============================================
-# TES ROUTES SCRUM MASTER (AJOUTÉES)
+# TES ROUTES SCRUM MASTER (TOI)
 # ============================================
 
 @router.post("/agents/scrum-master/plan")
 async def scrum_master_plan(body: ScrumPlanRequest):
     """
     Génère un plan de sprint complet.
-    
-    Args:
-        org_id: ID de l'organisation
-        sprint_goal: Objectif du sprint
-        backlog: Liste des tickets Jira
-    
-    Returns:
-        Plan de sprint avec epics, stories et risques
     """
     try:
         plan = await run_in_threadpool(
@@ -297,23 +242,13 @@ async def scrum_master_plan_sync(body: ScrumPlanRequest):
 
 
 # ============================================
-# TES ROUTES SPRINT RISK (AJOUTÉES)
+# TES ROUTES SPRINT RISK (TOI)
 # ============================================
 
 @router.post("/agents/risk/analyze")
 async def sprint_risk_analyze(body: RiskAnalysisRequest):
     """
     Analyse les risques d'un sprint.
-    
-    Args:
-        org_id: ID de l'organisation
-        sprint_id: ID du sprint
-        planned_points: Points prévus
-        completed_points: Points complétés
-        days_remaining: Jours restants
-    
-    Returns:
-        Rapport de risque avec niveau, probabilité et suggestions
     """
     try:
         report = await run_in_threadpool(
@@ -387,9 +322,3 @@ async def sprint_risk_get(
             status.HTTP_502_BAD_GATEWAY,
             f"Risk analysis failed: {str(exc)}"
         ) from exc
-=======
-        except Exception:  # noqa: BLE001 - boundary: retrieval/LLM failure
-            yield _sse("error", "chat failed")
-
-    return StreamingResponse(frames(), media_type="text/event-stream")
->>>>>>> origin/main
