@@ -17,3 +17,28 @@ uvicorn app.main:app --reload --port 8002
 ## Status
 Skeleton: health endpoint + `/api/v1/documents` stub. Ingestion, embedding, and semantic
 search come next.
+
+## Local run
+
+```bash
+make up                 # infra incl. MinIO, Qdrant, Mongo, Kafka
+make topics             # create Kafka topics (incl. file.ingestion.events)
+docker compose --profile apps up -d --build knowledge-service knowledge-worker
+
+# upload a document
+curl -F "file=@README.md;type=text/markdown" -F org_id=default \
+  http://localhost:8002/api/v1/documents
+# poll status until "indexed"
+curl http://localhost:8002/api/v1/documents/<file_id>
+```
+
+## Search & MCP
+
+```bash
+# semantic search over indexed documents
+curl "http://localhost:8002/api/v1/search?org_id=default&query=onboarding&top_k=5"
+
+# the MCP Qdrant server (semantic_search / add_document / get_project_context)
+# runs as the knowledge-mcp service over streamable-http on :8004
+docker compose --profile apps up -d --build knowledge-mcp
+```
