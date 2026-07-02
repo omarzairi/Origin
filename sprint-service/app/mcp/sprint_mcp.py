@@ -1,11 +1,11 @@
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, cast, String
 from uuid import UUID
 
 from app.database import get_db
-from app.models import Sprint, SprintStatus
+from app.models import Sprint
 
 router = APIRouter(prefix="/mcp/sprints", tags=["mcp-sprints"])
 
@@ -21,14 +21,14 @@ async def mcp_get_sprint_metrics(
     sprints = result.scalars().all()
     return {
         "total_sprints": len(sprints),
-        "active_sprints": len([s for s in sprints if s.status == SprintStatus.active]),
-        "completed_sprints": len([s for s in sprints if s.status == SprintStatus.completed]),
+        "active_sprints":    len([s for s in sprints if str(s.status) == "active"]),
+        "completed_sprints": len([s for s in sprints if str(s.status) == "completed"]),
         "sprints": [
             {
-                "id": str(s.id),
-                "name": s.name,
-                "status": s.status,
-                "planned_points": s.planned_points,
+                "id":               str(s.id),
+                "name":             s.name,
+                "status":           str(s.status),
+                "planned_points":   s.planned_points,
                 "completed_points": s.completed_points,
             }
             for s in sprints
@@ -44,26 +44,26 @@ async def mcp_get_active_sprint(
     result = await db.execute(
         select(Sprint).where(
             Sprint.org_id == org_id,
-            Sprint.status == SprintStatus.active,
+            cast(Sprint.status, String) == "active",
         )
     )
     sprint = result.scalar_one_or_none()
     if not sprint:
         raise HTTPException(404, "Aucun sprint actif")
     return {
-        "id": str(sprint.id),
-        "name": sprint.name,
-        "goal": sprint.goal,
-        "planned_points": sprint.planned_points,
+        "id":               str(sprint.id),
+        "name":             sprint.name,
+        "goal":             sprint.goal,
+        "planned_points":   sprint.planned_points,
         "completed_points": sprint.completed_points,
-        "start_date": str(sprint.start_date),
-        "end_date": str(sprint.end_date),
+        "start_date":       str(sprint.start_date),
+        "end_date":         str(sprint.end_date),
     }
 
 
 class UpdateSprintInput(BaseModel):
     sprint_id: UUID
-    status: SprintStatus | None = None
+    status: str | None = None
     completed_points: int | None = None
     goal: str | None = None
 

@@ -10,7 +10,12 @@ export class ApiError extends Error {
 
 export const KNOWLEDGE_BASE =
   process.env.NEXT_PUBLIC_KNOWLEDGE_API_URL ?? "http://localhost:8002";
-export const AI_BASE = process.env.NEXT_PUBLIC_AI_API_URL ?? "http://localhost:8003";
+
+export const AI_BASE =
+  process.env.NEXT_PUBLIC_AI_API_URL ?? "http://localhost:8003";
+
+export const SPRINT_BASE =
+  process.env.NEXT_PUBLIC_SPRINT_API_URL ?? "http://localhost:8001";
 
 export async function apiFetch<T>(
   base: string,

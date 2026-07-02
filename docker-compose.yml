@@ -87,14 +87,14 @@ services:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
     # Host 8081 — Oracle TNS Listener often occupies 8080 on Windows dev machines.
-    ports: ["8081:8080"]
+    ports: ["8085:8080"]
 
 
   # ---- Application services (profile: apps) -------------------------------
   sprint-service:
     profiles: ["apps"]
     build: ./sprint-service
-    env_file: .env.example 
+    env_file: .env
     volumes:
     - ./sprint-service/app:/app/app
     environment:

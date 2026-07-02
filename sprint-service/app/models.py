@@ -1,16 +1,16 @@
-from sqlalchemy import Column, String, Date, Integer, Float, Text, Enum
+from sqlalchemy import Column, String, Date, Integer, Float, Text, DateTime
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy import DateTime
 from datetime import datetime
-import uuid, enum
+import uuid
+import enum  # ← AJOUTER
 
 class Base(DeclarativeBase):
     pass
 
-class SprintStatus(str, enum.Enum):
-    active = "active"
+class SprintStatus(str, enum.Enum):  # ← AJOUTER
     planned = "planned"
+    active = "active"
     completed = "completed"
 
 class Sprint(Base):
@@ -20,7 +20,7 @@ class Sprint(Base):
     org_id = Column(String(100), nullable=False, index=True)
     name = Column(String(255), nullable=False)
     goal = Column(Text, nullable=True)
-    status = Column(Enum(SprintStatus), default=SprintStatus.planned)
+    status = Column(String(50), default="planned")  # ← String, pas Enum
     start_date = Column(Date, nullable=True)
     end_date = Column(Date, nullable=True)
     planned_points = Column(Integer, default=0)

@@ -24,10 +24,23 @@ from app.dependencies import (
 )
 
 # ============================================
-# IMPORTS DE TES AGENTS (TOI)
+# IMPORTS DE TES AGENTS (TOI) — version complète
 # ============================================
-from app.agents.scrum_master import run_scrum_master_agent
+from app.agents.scrum_master.graph import (
+    run_scrum_master_agent,
+    resume_after_approval,
+    run_standup_analysis,
+    run_review_summary,
+)
+from app.agents.scrum_master.planner import (
+    LLMScrumMasterPlanner,
+    LLMStandupAnalyzer,
+    LLMReviewSummaryGenerator,
+)
+from app.agents.scrum_master.schema import SprintPlan
 from app.agents.sprint_risk import run_sprint_risk_agent
+from app.agents.sprint_risk.schema import RiskReport
+from typing import Optional
 
 router = APIRouter(tags=["agents"])
 
@@ -57,6 +70,27 @@ class ScrumPlanRequest(BaseModel):
     backlog: list[str]
 
 
+class ResumeApprovalRequest(BaseModel):
+    org_id: str = "default"
+    sprint_plan: dict  # le SprintPlan renvoyé par /plan, tel quel
+    approved: bool
+
+
+class StandupRequest(BaseModel):
+    org_id: str = "default"
+    messages: list[str]
+
+
+class ReviewSummaryRequest(BaseModel):
+    org_id: str = "default"
+    sprint_id: str
+    sprint_name: str = ""
+    sprint_goal: str = ""
+    planned_points: int
+    completed_points: int
+    sprint_tickets_summary: list[dict] = []
+
+
 # ============================================
 # TES CLASSES POUR SPRINT RISK (TOI)
 # ============================================
@@ -70,7 +104,27 @@ class RiskAnalysisRequest(BaseModel):
 
 
 # ============================================
-# ROUTES DE OMAR
+# DEPENDENCY INJECTION — TOI (RAG via KnowledgeSearch)
+# ============================================
+
+def get_scrum_master_planner(
+    knowledge_search: KnowledgeSearch = Depends(get_knowledge_search),
+) -> LLMScrumMasterPlanner:
+    return LLMScrumMasterPlanner(knowledge_search=knowledge_search)
+
+
+def get_standup_analyzer() -> LLMStandupAnalyzer:
+    return LLMStandupAnalyzer()
+
+
+def get_review_summary_generator(
+    knowledge_search: KnowledgeSearch = Depends(get_knowledge_search),
+) -> LLMReviewSummaryGenerator:
+    return LLMReviewSummaryGenerator(knowledge_search=knowledge_search)
+
+
+# ============================================
+# ROUTES DE OMAR — inchangées
 # ============================================
 
 @router.post("/agents/pm/plan")
@@ -193,24 +247,36 @@ async def chat(
 
 
 # ============================================
-# TES ROUTES SCRUM MASTER (TOI)
+# TES ROUTES SCRUM MASTER (TOI) — version complète, 5 capacités
 # ============================================
 
 @router.post("/agents/scrum-master/plan")
-async def scrum_master_plan(body: ScrumPlanRequest):
+async def scrum_master_plan(
+    body: ScrumPlanRequest,
+    planner: LLMScrumMasterPlanner = Depends(get_scrum_master_planner),
+):
     """
-    Génère un plan de sprint complet.
+    Génère un plan de sprint complet (avec RAG sur l'historique des sprints).
+
+    Si le plan dépasse 20 tickets, la réponse revient avec
+    approval_status="pending_approval" et RIEN n'est encore écrit dans Jira —
+    il faut alors appeler /agents/scrum-master/resume-approval pour confirmer.
     """
     try:
-        plan = await run_in_threadpool(
+        result = await run_in_threadpool(
             run_scrum_master_agent,
+            planner=planner,
             org_id=body.org_id,
             backlog=body.backlog,
-            sprint_goal=body.sprint_goal
+            sprint_goal=body.sprint_goal,
         )
         return {
             "status": "success",
-            "plan": plan.model_dump()
+            "plan": result["sprint_plan"].model_dump(),
+            "approval_status": result["approval_status"],
+            "approval_reason": result["approval_reason"],
+            "created_tickets": result["created_tickets"],
+            "creation_errors": result["creation_errors"],
         }
     except Exception as exc:
         raise HTTPException(
@@ -219,30 +285,93 @@ async def scrum_master_plan(body: ScrumPlanRequest):
         ) from exc
 
 
-@router.post("/agents/scrum-master/plan-sync")
-async def scrum_master_plan_sync(body: ScrumPlanRequest):
+@router.post("/agents/scrum-master/resume-approval")
+async def scrum_master_resume_approval(
+    body: ResumeApprovalRequest,
+    planner: LLMScrumMasterPlanner = Depends(get_scrum_master_planner),
+):
     """
-    Version synchrone (sans thread) du Scrum Master.
+    Reprend le flow après une décision humaine (human-in-the-loop) sur un
+    plan mis en attente par /agents/scrum-master/plan.
     """
     try:
-        plan = run_scrum_master_agent(
+        sprint_plan = SprintPlan(**body.sprint_plan)
+        result = await run_in_threadpool(
+            resume_after_approval,
+            planner=planner,
             org_id=body.org_id,
-            backlog=body.backlog,
-            sprint_goal=body.sprint_goal
+            sprint_plan=sprint_plan,
+            approved=body.approved,
         )
-        return {
-            "status": "success",
-            "plan": plan.model_dump()
-        }
+        return {"status": "success", **result}
     except Exception as exc:
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY,
-            f"Scrum Master planning failed: {str(exc)}"
+            f"Resume approval failed: {str(exc)}"
         ) from exc
 
 
 # ============================================
-# TES ROUTES SPRINT RISK (TOI)
+# ANALYSE STANDUP — vrai node LangGraph
+# ============================================
+
+@router.post("/agents/scrum-master/analyze-standup")
+async def analyze_standup_endpoint(
+    body: StandupRequest,
+    analyzer: LLMStandupAnalyzer = Depends(get_standup_analyzer),
+):
+    """
+    Analyse les messages du standup quotidien et crée des tickets blocker.
+    """
+    try:
+        result = await run_in_threadpool(
+            run_standup_analysis,
+            analyzer=analyzer,
+            org_id=body.org_id,
+            messages=body.messages,
+        )
+        return result
+    except Exception as exc:
+        raise HTTPException(500, detail=str(exc)) from exc
+
+
+# ============================================
+# SPRINT REVIEW SUMMARY — pour les stakeholders
+# ============================================
+
+@router.post("/agents/scrum-master/review-summary")
+async def review_summary_endpoint(
+    body: ReviewSummaryRequest,
+    generator: LLMReviewSummaryGenerator = Depends(get_review_summary_generator),
+    knowledge_search: KnowledgeSearch = Depends(get_knowledge_search),
+):
+    """
+    Génère le résumé de fin de sprint pour les stakeholders (exec-friendly),
+    enrichi par le RAG (comparaison avec les sprints précédents).
+    """
+    try:
+        summary = await run_in_threadpool(
+            run_review_summary,
+            generator=generator,
+            org_id=body.org_id,
+            sprint_id=body.sprint_id,
+            sprint_name=body.sprint_name,
+            sprint_goal=body.sprint_goal,
+            planned_points=body.planned_points,
+            completed_points=body.completed_points,
+            sprint_tickets_summary=body.sprint_tickets_summary,
+            knowledge_search=knowledge_search,
+        )
+        return {"status": "success", "summary": summary.model_dump()}
+    except Exception as exc:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            f"Review summary generation failed: {str(exc)}"
+        ) from exc
+
+
+# ============================================
+# TES ROUTES SPRINT RISK (TOI) — inchangées
 # ============================================
 
 @router.post("/agents/risk/analyze")
@@ -292,7 +421,43 @@ async def sprint_risk_analyze_sync(body: RiskAnalysisRequest):
             status.HTTP_502_BAD_GATEWAY,
             f"Risk analysis failed: {str(exc)}"
         ) from exc
+@router.get("/agents/risk/current")
+async def sprint_risk_get_current(org_id: str = "default"):
+    try:
+        from app.agents.sprint_risk.jira_client import get_active_sprint_from_origin
+        import httpx
 
+        # Récupérer le sprint actif
+        sprint_data = get_active_sprint_from_origin(org_id)
+        if not sprint_data:
+            raise HTTPException(404, "Aucun sprint actif trouvé")
+
+        sprint_id = sprint_data.get("id")
+        if not sprint_id:
+            raise HTTPException(404, "Sprint actif sans ID")
+
+        # ✅ LOG POUR DÉBOGUER
+        print(f"🔍 sprint_id récupéré : {sprint_id}")
+
+        # Lancer l'analyse de risque avec le bon sprint_id
+        report = run_sprint_risk_agent(
+            org_id=org_id,
+            sprint_id=sprint_id,  # ← ICI on passe l'UUID
+            planned_points=sprint_data.get("planned_points", 30),
+            completed_points=sprint_data.get("completed_points", 0),
+            days_remaining=sprint_data.get("days_remaining", 14),
+        )
+
+        return {
+            "status": "success",
+            "sprint": sprint_data,
+            "report": report.model_dump() if report else None
+        }
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, detail=f"Risk analysis failed: {str(exc)}")
 
 @router.get("/agents/risk/{sprint_id}")
 async def sprint_risk_get(
@@ -322,3 +487,6 @@ async def sprint_risk_get(
             status.HTTP_502_BAD_GATEWAY,
             f"Risk analysis failed: {str(exc)}"
         ) from exc
+# ============================================
+# NOUVELLE ROUTE SPRINT RISK — Récupération depuis la table sprint_tickets
+# ============================================

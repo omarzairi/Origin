@@ -1,0 +1,2 @@
+from .sprint_tickets import router as sprint_tickets_router
+router.include_router(sprint_tickets_router)
