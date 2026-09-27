@@ -1,150 +1,141 @@
-"""Scrum Master Planner — version complète, 3 capacités LLM.
+from __future__ import annotations
 
-Toutes les classes suivent le même pattern que MeetingAnalyzer/
-ChatSynthesizer du binôme : Protocol + Fake (tests) + LLM (réel).
-
-Le RAG ne crée PAS de nouveau client Qdrant : il réutilise l'interface
-KnowledgeSearch déjà construite par Omar (HttpKnowledgeSearch →
-knowledge-service). Même logique pour le planning de sprint et pour
-le sprint review summary.
-"""
+import json
+import os
 from typing import Protocol
 
-from app.agents.knowledge_search import KnowledgeSearch, RetrievedChunk
+import httpx
+
 from app.agents.scrum_master.schema import (
-    ScrumMasterExtraction,
-    StandupAnalysis,
+    BlockerItem,
     SprintReviewSummary,
+    SprintPlan,
+    StandupAnalysis,
+    TicketPlan,
 )
 
+MCP_URL = os.getenv("MCP_GATEWAY_BASE_URL", "http://sprint-service:8001/api/v1/mcp/jira")
+PROJECT_KEY = os.getenv("JIRA_PROJECT_KEY", "SCRUM")
 
-# ── 1. PLANNER DE SPRINT (avec RAG) ─────────────────────────
 
 class ScrumMasterPlanner(Protocol):
-    def plan(
-        self, backlog: list[str], sprint_goal: str, capacity: int, org_id: str
-    ) -> ScrumMasterExtraction: ...
+    def plan(self, org_id: str, backlog: list[str], sprint_goal: str) -> SprintPlan: ...
 
 
-class FakeScrumMasterPlanner:
-    """Planner déterministe pour les tests"""
-
-    def __init__(self, extraction: ScrumMasterExtraction | None = None):
-        self._extraction = extraction or ScrumMasterExtraction(
-            sprint_name="Sprint Test",
-            summary="Plan de test",
-            selected_tickets=[],
-            estimated_points=0,
-            risks=[],
-        )
-        self.calls: list[dict] = []
-
-    def plan(
-        self, backlog: list[str], sprint_goal: str, capacity: int, org_id: str
-    ) -> ScrumMasterExtraction:
-        self.calls.append(
-            {"backlog": backlog, "goal": sprint_goal, "capacity": capacity, "org_id": org_id}
-        )
-        return self._extraction.model_copy(deep=True)
-
-
-class LLMScrumMasterPlanner:
-    """Génère le plan de sprint via LLM, enrichi par le RAG (historique sprints)."""
-
-    _SYSTEM = (
-        "You are an expert Scrum Master. Given a Jira backlog and sprint goal, "
-        "select the best tickets for the sprint using the RICE framework "
-        "(Reach, Impact, Confidence, Effort). "
-        "Respect the team capacity in story points. "
-        "Use the historical context from past sprints to calibrate your "
-        "estimates and flag realistic risks — if past sprints with similar "
-        "goals were delayed, say so explicitly in the risks list. "
-        "Identify risks and generate a clear sprint summary."
-    )
-
-    def __init__(
-        self,
-        knowledge_search: KnowledgeSearch,
-        temperature: float = 0.3,
-        rag_top_k: int = 5,
-        rag_collection: str = "sprints",
-    ):
-        self._knowledge_search = knowledge_search
-        self._temperature = temperature
-        self._rag_top_k = rag_top_k
-        self._rag_collection = rag_collection
-
-    def _model(self):
-        from app.llm.provider import get_chat_model
-        return get_chat_model(temperature=self._temperature)
-
-    def _fetch_historical_context(self, org_id: str, sprint_goal: str) -> list[str]:
-        """RAG : recherche les sprints passés avec un objectif similaire."""
-        try:
-            chunks: list[RetrievedChunk] = self._knowledge_search.search(
-                org_id=org_id,
-                collection=self._rag_collection,
-                query=sprint_goal,
-                top_k=self._rag_top_k,
-            )
-        except Exception as e:
-            print(f"⚠️ RAG indisponible pour le Scrum Master, on continue sans contexte: {e}")
-            return []
-        return [c.text for c in chunks if c.text.strip()]
-
-    def plan(
-        self, backlog: list[str], sprint_goal: str, capacity: int, org_id: str
-    ) -> ScrumMasterExtraction:
-        historical_context = self._fetch_historical_context(org_id, sprint_goal)
-
-        model = self._model().with_structured_output(ScrumMasterExtraction)
-
-        context_block = (
-            "Historique des sprints similaires (RAG — utilise ça pour calibrer "
-            "tes estimations et identifier des risques réalistes):\n"
-            + "\n".join(f"- {c}" for c in historical_context)
-            if historical_context
-            else "Aucun historique de sprint similaire trouvé."
-        )
-
-        prompt = (
-            f"{self._SYSTEM}\n\n"
-            f"Sprint Goal: {sprint_goal}\n"
-            f"Team Capacity: {capacity} story points\n"
-            f"Backlog tickets:\n" + "\n".join(f"- {t}" for t in backlog) + "\n\n"
-            f"{context_block}"
-        )
-        return model.invoke(prompt)
-
-
-# ── 2. ANALYSEUR DE STANDUP ─────────────────────────────────
-
-class StandupAnalyzer(Protocol):
+class StandupAnalyzerProtocol(Protocol):
     def analyze(self, messages: list[str]) -> StandupAnalysis: ...
 
 
-class FakeStandupAnalyzer:
-    """Analyzer déterministe pour les tests"""
+class ReviewSummaryGeneratorProtocol(Protocol):
+    def generate(self, **kwargs) -> SprintReviewSummary: ...
 
-    def __init__(self, analysis: StandupAnalysis | None = None):
-        self._analysis = analysis or StandupAnalysis()
-        self.calls: list[list[str]] = []
 
-    def analyze(self, messages: list[str]) -> StandupAnalysis:
-        self.calls.append(messages)
-        return self._analysis.model_copy(deep=True)
+def _parse_json(text: str) -> dict:
+    text = text.strip()
+    if "```" in text:
+        parts = text.split("```")
+        for part in parts:
+            part = part.strip()
+            if part.startswith("json"):
+                text = part[4:].strip()
+                break
+            elif part.startswith("{") or part.startswith("["):
+                text = part.strip()
+                break
+    return json.loads(text.strip())
+
+
+class LLMScrumMasterPlanner:
+
+    _PLAN_PROMPT = (
+        "You are an expert Scrum Master. Given a sprint goal and backlog, create a sprint plan. "
+        "Use RICE analysis to select and prioritize tickets. "
+        "Return ONLY a JSON object like: "
+        '{"sprint_name": "Sprint X - ...", "summary": "...", "selected_tickets": ["..."], '
+        '"ticket_details": [{"title": "...", "description": "...", "type": "Task", "priority": "high", "points": 5}], '
+        '"estimated_points": 30, "risks": ["..."], "reasoning": "..."} '
+        "No markdown, no explanation, just JSON."
+    )
+
+    def __init__(self, knowledge_search=None, temperature: float = 0.2):
+        self._temperature = temperature
+        self.knowledge_search = knowledge_search
+        self.mcp_url = MCP_URL
+        self.project_key = PROJECT_KEY
+
+    def _model(self):
+        from app.llm.provider import get_chat_model
+        return get_chat_model(temperature=self._temperature)
+
+    def plan(self, org_id: str, backlog: list[str], sprint_goal: str) -> SprintPlan:
+        model = self._model()
+        backlog_text = "\n".join(f"- {t}" for t in backlog)
+        prompt = f"{self._PLAN_PROMPT}\n\nSprint Goal: {sprint_goal}\n\nBacklog:\n{backlog_text}"
+        result = model.invoke(prompt)
+        data = _parse_json(result.content)
+
+        ticket_details = [
+            TicketPlan(
+                title=t.get("title", ""),
+                description=t.get("description", ""),
+                type=t.get("type", "Task"),
+                priority=t.get("priority", "medium"),
+                points=t.get("points", 3),
+            )
+            for t in data.get("ticket_details", [])
+        ]
+
+        return SprintPlan(
+            org_id=org_id,
+            sprint_name=data.get("sprint_name", f"Sprint - {sprint_goal}"),
+            goal=sprint_goal,
+            tickets=data.get("selected_tickets", backlog),
+            ticket_details=ticket_details,
+            estimated_points=data.get("estimated_points", sum(t.points for t in ticket_details)),
+            risks=data.get("risks", []),
+            summary=data.get("summary", ""),
+        )
+
+    def create_ticket_in_jira(
+        self,
+        title: str,
+        description: str = "",
+        ticket_type: str = "Task",
+        priority: str = "medium",
+        points: int = 0,
+    ) -> dict:
+        try:
+            resp = httpx.post(
+                f"{self.mcp_url}/create_ticket",
+                json={
+                    "project_key": self.project_key,
+                    "title": title,
+                    "description": description,
+                    "ticket_type": ticket_type,
+                    "story_points": points,
+                },
+                timeout=15.0,
+            )
+            if resp.status_code == 200:
+                return resp.json()
+            return {"error": f"Erreur {resp.status_code}: {resp.text}"}
+        except Exception as e:
+            return {"error": str(e)}
 
 
 class LLMStandupAnalyzer:
-    """Analyse les messages de standup Slack et détecte les blockers."""
 
-    _SYSTEM = (
-        "You are an assistant analyzing daily standup messages from a Slack "
-        "channel. Extract accomplishments, blockers (with owner if mentioned), "
-        "and concrete next actions."
+    _PROMPT = (
+        "You are a Scrum Master analyzing daily standup messages. "
+        "Identify blockers, accomplishments, and actions needed. "
+        "Return ONLY a JSON object like: "
+        '{"accomplishments": ["..."], '
+        '"blockers": [{"title": "...", "description": "...", "owner": ""}], '
+        '"actions": ["..."]} '
+        "No markdown, no explanation, just JSON."
     )
 
-    def __init__(self, temperature: float = 0.2):
+    def __init__(self, temperature: float = 0.1):
         self._temperature = temperature
 
     def _model(self):
@@ -152,70 +143,50 @@ class LLMStandupAnalyzer:
         return get_chat_model(temperature=self._temperature)
 
     def analyze(self, messages: list[str]) -> StandupAnalysis:
-        model = self._model().with_structured_output(StandupAnalysis)
-        prompt = (
-            f"{self._SYSTEM}\n\n"
-            f"Messages du standup:\n" + "\n".join(f"- {m}" for m in messages)
-        )
-        try:
-            return model.invoke(prompt)
-        except Exception as e:
-            print(f"❌ Erreur analyse standup: {e}")
-            return StandupAnalysis()
+        model = self._model()
+        text_messages = "\n".join(f"- {m}" for m in messages)
+        result = model.invoke(f"{self._PROMPT}\n\nStandup messages:\n{text_messages}")
+        data = _parse_json(result.content)
 
+        blockers = [
+            BlockerItem(
+                title=b.get("title", str(b)),
+                description=b.get("description", ""),
+                owner=b.get("owner", ""),
+            )
+            for b in data.get("blockers", [])
+        ]
 
-# ── 3. GÉNÉRATEUR DE SPRINT REVIEW SUMMARY ──────────────────
-
-class ReviewSummaryGenerator(Protocol):
-    def generate(
-        self,
-        sprint_id: str,
-        sprint_name: str,
-        goal: str,
-        planned_points: int,
-        completed_points: int,
-        tickets_summary: list[dict],
-        historical_context: list[str],
-    ) -> SprintReviewSummary: ...
-
-
-class FakeReviewSummaryGenerator:
-    """Générateur déterministe pour les tests"""
-
-    def __init__(self, summary: SprintReviewSummary | None = None):
-        self._summary = summary
-        self.calls: list[dict] = []
-
-    def generate(self, sprint_id, sprint_name, goal, planned_points,
-                 completed_points, tickets_summary, historical_context) -> SprintReviewSummary:
-        self.calls.append({"sprint_id": sprint_id, "sprint_name": sprint_name})
-        if self._summary:
-            return self._summary.model_copy(deep=True)
-        rate = (completed_points / planned_points) if planned_points else 0.0
-        return SprintReviewSummary(
-            sprint_id=sprint_id, sprint_name=sprint_name,
-            executive_summary="Résumé de test", completion_rate=rate,
+        return StandupAnalysis(
+            accomplishments=data.get("accomplishments", []),
+            blockers=blockers,
+            actions=data.get("actions", []),
+            summary=(
+                f"accomplishments={data.get('accomplishments', [])} "
+                f"blockers={blockers} "
+                f"actions={data.get('actions', [])}"
+            ),
         )
 
 
 class LLMReviewSummaryGenerator:
-    """Génère le sprint review summary via LLM — langage clair pour stakeholders.
 
-    Réutilise aussi le RAG (KnowledgeSearch) : on peut comparer ce sprint
-    aux sprints précédents pour donner une recommandation contextualisée.
-    """
+    _PROMPT = (
+    "You are a Scrum Master writing a sprint review summary for stakeholders. "
+    "Be concise, executive-friendly, and highlight key achievements, concerns, "
+    "unfinished work, and recommendations. "
+    "Return ONLY a JSON object like: "
+    '{"executive_summary": "...", '
+    '"highlights": ["..."], '
+    '"concerns": ["..."], '
+    '"carry_over": ["..."], '
+    '"recommendation": "..."} '
+    "No markdown, no explanation, just JSON."
+)
 
-    _SYSTEM = (
-        "You are a Scrum Master writing a sprint review summary for "
-        "non-technical stakeholders (executives, product owners). "
-        "Use clear, business-friendly language — avoid engineering jargon. "
-        "Be honest about what went wrong, but constructive. "
-        "End with one concrete recommendation for the next sprint."
-    )
-
-    def __init__(self, knowledge_search: KnowledgeSearch | None = None, temperature: float = 0.3):
-        self._knowledge_search = knowledge_search
+    def __init__(self, knowledge_search=None, temperature: float = 0.2):
         self._temperature = temperature
+        self.knowledge_search = knowledge_search
 
     def _model(self):
         from app.llm.provider import get_chat_model
@@ -223,49 +194,42 @@ class LLMReviewSummaryGenerator:
 
     def generate(
         self,
+        org_id: str,
         sprint_id: str,
         sprint_name: str,
-        goal: str,
+        sprint_goal: str,
         planned_points: int,
         completed_points: int,
-        tickets_summary: list[dict],
-        historical_context: list[str],
+        sprint_tickets_summary: list[dict],
+        **kwargs,
     ) -> SprintReviewSummary:
-        model = self._model().with_structured_output(SprintReviewSummary)
-
-        tickets_block = "\n".join(
-            f"- {t.get('title')} ({t.get('status')}, {t.get('points', 0)} pts)"
-            for t in tickets_summary
-        ) or "Aucun ticket détaillé fourni."
-
-        context_block = (
-            "Sprints précédents pour comparaison:\n" + "\n".join(f"- {c}" for c in historical_context)
-            if historical_context
-            else "Aucun sprint précédent disponible pour comparaison."
+        model = self._model()
+        tickets_text = "\n".join(
+            f"- {t.get('title', '')}: {t.get('status', '')}"
+            for t in sprint_tickets_summary
         )
-
         prompt = (
-            f"{self._SYSTEM}\n\n"
-            f"Sprint: {sprint_name} (id: {sprint_id})\n"
-            f"Goal: {goal}\n"
-            f"Points planifiés: {planned_points} — Points complétés: {completed_points}\n\n"
-            f"Tickets du sprint:\n{tickets_block}\n\n"
-            f"{context_block}"
+            f"{self._PROMPT}\n\n"
+            f"Sprint: {sprint_name}\n"
+            f"Goal: {sprint_goal}\n"
+            f"Planned points: {planned_points}\n"
+            f"Completed points: {completed_points}\n"
+            f"Tickets:\n{tickets_text}"
         )
+        result = model.invoke(prompt)
+        data = _parse_json(result.content)
 
-        try:
-            summary = model.invoke(prompt)
-            summary.sprint_id = sprint_id
-            summary.sprint_name = sprint_name
-            if planned_points:
-                summary.completion_rate = completed_points / planned_points
-            return summary
-        except Exception as e:
-            print(f"❌ Erreur génération sprint review summary: {e}")
-            rate = (completed_points / planned_points) if planned_points else 0.0
-            return SprintReviewSummary(
-                sprint_id=sprint_id,
-                sprint_name=sprint_name,
-                executive_summary="Résumé indisponible — erreur de génération.",
-                completion_rate=rate,
-            )
+        return SprintReviewSummary(
+    sprint_id=sprint_id,
+    sprint_name=sprint_name,
+    executive_summary=data.get("executive_summary", ""),
+    completion_rate=completed_points / max(planned_points, 1),
+    highlights=data.get("achievements", []),
+    concerns=data.get("risks_identified", []),
+    carry_over=data.get("carry_over", []),
+    recommendation=(
+        data.get("recommendations", [""])[0]
+        if data.get("recommendations")
+        else ""
+    ),
+)

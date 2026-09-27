@@ -66,6 +66,7 @@ class ChatRequest(BaseModel):
 
 class ScrumPlanRequest(BaseModel):
     org_id: str = "default"
+    sprint_id: str
     sprint_goal: str
     backlog: list[str]
 
@@ -264,12 +265,13 @@ async def scrum_master_plan(
     """
     try:
         result = await run_in_threadpool(
-            run_scrum_master_agent,
-            planner=planner,
-            org_id=body.org_id,
-            backlog=body.backlog,
-            sprint_goal=body.sprint_goal,
-        )
+    run_scrum_master_agent,
+    planner=planner,
+    org_id=body.org_id,
+    sprint_id=body.sprint_id,
+    backlog=body.backlog,
+    sprint_goal=body.sprint_goal,
+)
         return {
             "status": "success",
             "plan": result["sprint_plan"].model_dump(),

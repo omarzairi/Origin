@@ -69,7 +69,7 @@ export async function getJiraProjects() {
 }
 
 export async function getJiraBoard() {
-  return apiFetch(BASE_URL, "/api/v1/mcp/jira/get_board");
+  return apiFetch<{ projects: any[] }>(BASE_URL, "/api/v1/mcp/jira/get_board");
 }
 
 export async function createJiraTicket(data: {

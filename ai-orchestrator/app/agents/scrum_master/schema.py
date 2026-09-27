@@ -59,6 +59,7 @@ class StandupAnalysis(BaseModel):
     accomplishments: List[str] = Field(default_factory=list)
     blockers: List[BlockerItem] = Field(default_factory=list)
     actions: List[str] = Field(default_factory=list)
+    summary: str = ""
 
 
 # ── SPRINT REVIEW SUMMARY ───────────────────────────────────

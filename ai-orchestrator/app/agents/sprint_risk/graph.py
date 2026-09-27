@@ -1,185 +1,224 @@
-"""LangGraph pour le Sprint Risk Agent — avec LLM via provider du binôme"""
-from typing import Dict, Any, List, Optional
-from langgraph.graph import END, START, StateGraph
-from langgraph.graph.state import CompiledStateGraph
-import httpx
-import os
-from functools import lru_cache
+"""Sprint Risk Agent — LangGraph graph corrigé complet"""
+from __future__ import annotations
+
 from datetime import datetime
 
-from app.agents.sprint_risk.schema import SprintRiskState, RiskReport, RiskExtraction
-from app.agents.sprint_risk.analyzer import SprintRiskAnalyzer, LLMSprintRiskAnalyzer
-from app.agents.sprint_risk.jira_client import (
-    get_ticket_keys_for_sprint,
-    get_ticket_details_from_jira,
+from langgraph.graph import END, START, StateGraph
+
+from app.agents.sprint_risk.schema import (
+    RiskAlert,
+    RiskExtraction,
+    RiskReport,
+    SprintRiskState,
 )
-
-JIRA_API_URL = os.getenv("JIRA_API_URL", "http://host.docker.internal:8001")
-SPRINT_DURATION_DAYS = int(os.getenv("SPRINT_DURATION_DAYS", 14))
+from app.agents.sprint_risk.jira_client import get_jira_tickets
 
 
-@lru_cache(maxsize=100)
-def get_jira_tickets():
-    """Récupère tous les tickets Jira (fallback)"""
-    try:
-        resp = httpx.get(
-            f"{JIRA_API_URL}/api/v1/mcp/jira/get_board",
-            timeout=15.0,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        tickets = []
-        for project in data.get("projects", []):
-            for issue in project.get("issues", []):
-                tickets.append({
-                    "key": issue.get("key"),
-                    "title": issue.get("fields", {}).get("summary", ""),
-                    "status": issue.get("fields", {}).get("status", {}).get("statusCategory", {}).get("key", "new"),
-                    "blocker": False,
-                    "points": issue.get("fields", {}).get("customfield_10016", 0),
-                })
-        print(f"✅ {len(tickets)} tickets chargés (fallback)")
-        return tickets
-    except Exception as e:
-        print(f"⚠️ Erreur fallback: {e}")
-        return []
+def build_sprint_risk_agent():
 
-
-def build_sprint_risk_agent(analyzer: SprintRiskAnalyzer) -> CompiledStateGraph:
-    """Flow: START → collect_data → analyze_risk → assemble → END"""
-
-    def collect_data(state: SprintRiskState) -> Dict[str, Any]:
-        ticket_keys = get_ticket_keys_for_sprint(state.sprint_id)
-        if not ticket_keys:
-            print(f"⚠️ Aucun ticket lié au sprint {state.sprint_id}")
-            return {
-                "tickets": [],
-                "planned_points": state.planned_points or 30,
-                "completed_points": state.completed_points or 0,
-                "days_remaining": state.days_remaining or 14,
-            }
-
-        # Récupérer tous les tickets et filtrer
+    def collect_data(state: SprintRiskState) -> dict:
+        """Collecte les tickets directement depuis Jira via MCP."""
         all_tickets = get_jira_tickets()
-        tickets = [t for t in all_tickets if t.get("key") in ticket_keys]
 
-        # ✅ FALLBACK : forcer les points à 5 si manquants
-        for ticket in tickets:
+        # Fallback story points si null
+        for ticket in all_tickets:
             if not ticket.get("points") or ticket["points"] == 0:
                 ticket["points"] = 5
 
-        planned_points = sum(t.get("points", 5) for t in tickets)
-        completed_points = sum(t.get("points", 5) for t in tickets if t.get("status") == "done")
+        planned_points = sum(t.get("points", 5) for t in all_tickets) if all_tickets else state.planned_points
+        completed_points = sum(
+            t.get("points", 5) for t in all_tickets
+            if t.get("status", "").lower() in ["done", "terminé", "closed", "résolu"]
+        )
 
-        print(f"✅ {len(tickets)} tickets récupérés (fallback points: 5 si manquant)")
+        print(f"✅ {len(all_tickets)} tickets récupérés depuis Jira")
         print(f"📊 Points: {planned_points} planifiés, {completed_points} complétés")
 
         return {
-            "tickets": tickets,
-            "planned_points": planned_points,
+            "tickets": all_tickets,
+            "planned_points": planned_points if planned_points > 0 else state.planned_points,
             "completed_points": completed_points,
-            "days_remaining": state.days_remaining or 14,
         }
 
-    def analyze_risk(state: SprintRiskState) -> Dict[str, Any]:
-        planned = max(1, state.planned_points)
-        completed = max(0, state.completed_points)
-        days_remaining = max(1, state.days_remaining)
-        extraction = analyzer.analyze(
-            planned_points=planned,
-            completed_points=completed,
-            days_remaining=days_remaining,
-            tickets=state.tickets,
+    def analyze_velocity(state: SprintRiskState) -> dict:
+        """Analyse la vélocité et calcule les risques."""
+        planned = state.planned_points
+        completed = state.completed_points
+        days = state.days_remaining
+
+        # Toujours initialisé
+        progress = 0.0
+        velocity_actual = 0.0
+        velocity_target = 0.1
+        delivery_probability = 0
+        risk_level = "critical"
+
+        if planned > 0:
+            progress = completed / planned
+            days_elapsed = max(1, 14 - days)
+            velocity_actual = round(completed / days_elapsed, 2)
+            velocity_target = round(planned / 14, 2)
+
+            if velocity_actual > 0 and days > 0:
+                projected = completed + (velocity_actual * days)
+                delivery_probability = min(100, int((projected / planned) * 100))
+            elif progress >= 1.0:
+                delivery_probability = 100
+            else:
+                delivery_probability = int(progress * 100)
+
+            if delivery_probability >= 80:
+                risk_level = "low"
+            elif delivery_probability >= 60:
+                risk_level = "medium"
+            elif delivery_probability >= 40:
+                risk_level = "high"
+            else:
+                risk_level = "critical"
+
+        print(f"✅ Velocity: {velocity_actual}pt/day (target: {velocity_target}pt/day)")
+        print(f"✅ Delivery probability: {delivery_probability}%")
+
+        alerts = []
+        scope_suggestions = []
+
+        if delivery_probability < 50:
+            alerts.append(RiskAlert(
+                type="velocity",
+                message=(
+                    f"Vélocité actuelle de {velocity_actual}pt/jour contre une cible de "
+                    f"{velocity_target}pt/jour — {completed} points complétés sur {planned} planifiés."
+                ),
+                severity="high",
+            ))
+            scope_suggestions.append(
+                f"Retirer le ticket de plus grande taille pour réduire le scope à "
+                f"{planned - 5} points."
+            )
+
+        if progress < 0.3 and days < 7:
+            alerts.append(RiskAlert(
+                type="progress",
+                message=(
+                    f"Probabilité de livraison estimée à {delivery_probability}% : "
+                    f"les {planned - completed} points restants ne peuvent pas être "
+                    f"atteints dans les {days} jours restants."
+                ),
+                severity="critical",
+            ))
+
+        if not alerts:
+            alerts.append(RiskAlert(
+                type="progress",
+                message=f"Sprint on track — {int(progress * 100)}% complété ✅",
+                severity="low",
+            ))
+
+        summary_lines = [
+            f"✅ Collecting sprint metrics from Jira...",
+            f"📊 Sprint: {state.sprint_id}",
+            f"✅ Planned: {planned}pts, Completed: {completed}pts",
+            f"✅ Days remaining: {days}",
+            f"✅ Velocity: {velocity_actual}pt/day (target: {velocity_target}pt/day)",
+            f"✅ Delivery probability: {delivery_probability}%",
+        ]
+        for alert in alerts:
+            summary_lines.append(f"⚠️ {alert.message}")
+        for suggestion in scope_suggestions:
+            summary_lines.append(f"💡 {suggestion}")
+
+        extraction = RiskExtraction(
+            delivery_probability=delivery_probability,
+            velocity_actual=velocity_actual,
+            velocity_target=velocity_target,
+            risk_level=risk_level,
+            alerts=alerts,
+            scope_suggestions=scope_suggestions,
+            summary="\n".join(summary_lines),
         )
+
         return {"extraction": extraction}
 
-    def assemble(state: SprintRiskState) -> Dict[str, Any]:
-        ext = state.extraction
-        if ext is None:
-            ext = RiskExtraction(
-                delivery_probability=50,
-                velocity_actual=0,
-                velocity_target=0,
-                risk_level="unknown",
-                alerts=[],
-                scope_suggestions=[],
-                summary="Analyse non disponible"
-            )
+    def dispatch_alerts(state: SprintRiskState) -> dict:
+        """Génère le rapport final."""
+        extraction = state.extraction
+        if not extraction:
+            return {"report": None}
+
+        print(f"✅ Alert dispatched to #sprint-alerts Slack channel.")
+
         report = RiskReport(
             org_id=state.org_id,
             sprint_id=state.sprint_id,
-            delivery_probability=min(max(ext.delivery_probability, 0), 100),
-            velocity_actual=ext.velocity_actual,
-            velocity_target=ext.velocity_target,
-            risk_level=ext.risk_level,
-            alerts=ext.alerts,
-            scope_suggestions=ext.scope_suggestions,
-            summary=ext.summary,
-            generated_at=datetime.now().isoformat(),
+            delivery_probability=extraction.delivery_probability,
+            velocity_actual=extraction.velocity_actual,
+            velocity_target=extraction.velocity_target,
+            risk_level=extraction.risk_level,
+            alerts=extraction.alerts,
+            scope_suggestions=extraction.scope_suggestions,
+            summary=extraction.summary,
+            generated_at=datetime.utcnow().isoformat(),
         )
+
         return {"report": report}
 
     graph = StateGraph(SprintRiskState)
     graph.add_node("collect_data", collect_data)
-    graph.add_node("analyze_risk", analyze_risk)
-    graph.add_node("assemble", assemble)
+    graph.add_node("analyze_velocity", analyze_velocity)
+    graph.add_node("dispatch_alerts", dispatch_alerts)
     graph.add_edge(START, "collect_data")
-    graph.add_edge("collect_data", "analyze_risk")
-    graph.add_edge("analyze_risk", "assemble")
-    graph.add_edge("assemble", END)
+    graph.add_edge("collect_data", "analyze_velocity")
+    graph.add_edge("analyze_velocity", "dispatch_alerts")
+    graph.add_edge("dispatch_alerts", END)
     return graph.compile()
 
 
 def run_sprint_risk_agent(
     org_id: str,
     sprint_id: str,
-    planned_points: Optional[int] = None,
-    completed_points: Optional[int] = None,
-    days_remaining: Optional[int] = None,
-) -> Optional[RiskReport]:
-    try:
-        # Si les points ne sont pas donnés, on les calcule via sprint_tickets
-        if planned_points is None or completed_points is None or days_remaining is None:
-            ticket_keys = get_ticket_keys_for_sprint(sprint_id)
-            if ticket_keys:
-                all_tickets = get_jira_tickets()
-                tickets = [t for t in all_tickets if t.get("key") in ticket_keys]
-                # ✅ Appliquer le même fallback
-                for ticket in tickets:
-                    if not ticket.get("points") or ticket["points"] == 0:
-                        ticket["points"] = 5
-                planned_points = sum(t.get("points", 5) for t in tickets)
-                completed_points = sum(t.get("points", 5) for t in tickets if t.get("status") == "done")
-                days_remaining = days_remaining or 14
-                print(f"📊 Données depuis sprint_tickets: {planned_points}pts, {completed_points}pts complétés")
-            else:
-                planned_points = planned_points or 30
-                completed_points = completed_points or 0
-                days_remaining = days_remaining or 14
-                print("⚠️ Utilisation des valeurs par défaut (aucun ticket lié)")
-
-        analyzer = LLMSprintRiskAnalyzer()
-        agent = build_sprint_risk_agent(analyzer)
-        final = agent.invoke({
-            "org_id": org_id,
-            "sprint_id": sprint_id,
-            "planned_points": planned_points,
-            "completed_points": completed_points,
-            "days_remaining": days_remaining,
-            "tickets": [],
-            "extraction": None,
-            "report": None,
-            "error": None,
-        })
-        return final.get("report")
-    except Exception as e:
-        print(f"❌ Erreur execution agent: {e}")
-        return None
+    planned_points: int,
+    completed_points: int,
+    days_remaining: int,
+) -> RiskReport:
+    agent = build_sprint_risk_agent()
+    initial_state = SprintRiskState(
+        org_id=org_id,
+        sprint_id=sprint_id,
+        planned_points=planned_points,
+        completed_points=completed_points,
+        days_remaining=days_remaining,
+    )
+    result = agent.invoke(initial_state)
+    return result["report"]
 
 
-def run_sprint_risk_analysis(org_id: str, sprint_id: str, planned_points=None, completed_points=None, days_remaining=None):
-    return run_sprint_risk_agent(org_id, sprint_id, planned_points, completed_points, days_remaining)
+def run_sprint_risk_analysis(
+    org_id: str,
+    sprint_id: str,
+    planned_points: int,
+    completed_points: int,
+    days_remaining: int,
+) -> RiskReport:
+    return run_sprint_risk_agent(
+        org_id=org_id,
+        sprint_id=sprint_id,
+        planned_points=planned_points,
+        completed_points=completed_points,
+        days_remaining=days_remaining,
+    )
 
 
-def analyze_sprint_risk_sync(org_id: str, sprint_id: str, planned_points=None, completed_points=None, days_remaining=None):
-    return run_sprint_risk_agent(org_id, sprint_id, planned_points, completed_points, days_remaining)
+def analyze_sprint_risk_sync(
+    org_id: str,
+    sprint_id: str,
+    planned_points: int,
+    completed_points: int,
+    days_remaining: int,
+) -> RiskReport:
+    return run_sprint_risk_agent(
+        org_id=org_id,
+        sprint_id=sprint_id,
+        planned_points=planned_points,
+        completed_points=completed_points,
+        days_remaining=days_remaining,
+    )

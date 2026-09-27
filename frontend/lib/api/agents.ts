@@ -59,22 +59,7 @@ export async function planMeeting(input: {
 /**
  * Génère un plan de sprint à partir du backlog Jira
  */
-export async function generateSprintPlan(input: {
-  orgId?: string;
-  sprintGoal: string;
-  backlog: string[];
-}): Promise<SprintPlan> {
-  const data = await apiFetch<GeneratePlanResponse>(AI_BASE, "/api/v1/agents/scrum-master/plan", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      org_id: input.orgId ?? "default",
-      sprint_goal: input.sprintGoal,
-      backlog: input.backlog,
-    }),
-  });
-  return data.plan;
-}
+export async function generateSprintPlan(input: { orgId?: string; sprintId: string; sprintGoal: string; backlog: string[]; }): Promise<SprintPlan> { const data = await apiFetch<GeneratePlanResponse>( AI_BASE, "/api/v1/agents/scrum-master/plan", { method: "POST", headers: { "Content-Type": "application/json", }, body: JSON.stringify({ org_id: input.orgId ?? "default", sprint_id: input.sprintId, sprint_goal: input.sprintGoal, backlog: input.backlog, }), } ); return data.plan; }
 
 /**
  * Analyse les messages du standup quotidien
