@@ -59,24 +59,31 @@ async def mcp_get_board(db: AsyncSession = Depends(get_db)):
     except Exception as e:
         raise HTTPException(500, detail=str(e))
 
-
 @router.post("/create_sprint")
-async def create_sprint_mcp(request: CreateSprintRequest):
-    """
-    Crée un sprint dans Jira via l'API Jira.
-    """
+async def create_sprint_mcp(
+    request: CreateSprintRequest,
+    db: AsyncSession = Depends(get_db),
+):
     try:
-        from app.integrations.jira.client import JiraClient
-        
-        client = JiraClient(request.org_id)
-        sprint = await client.create_sprint(
-            name=request.name,
-            goal=request.goal,
-            start_date=request.start_date,
-            end_date=request.end_date,
-            board_id=request.board_id
-        )
-        return sprint
+        access_token = await get_valid_token_direct(db)
+        cloud_id = await get_cloud_id(access_token)
+
+        async with httpx.AsyncClient() as client:
+            resp = await client.post(
+                f"https://api.atlassian.com/ex/jira/{cloud_id}/rest/agile/1.0/sprint",
+                headers={
+                    "Authorization": f"Bearer {access_token}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "name": request.name,
+                    "goal": request.goal,
+                    "startDate": request.start_date,
+                    "endDate": request.end_date,
+                    "originBoardId": int(request.board_id),
+                },
+            )
+            return resp.json()
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -101,8 +108,108 @@ async def mcp_create_ticket(
         return result
     except Exception as e:
         raise HTTPException(500, detail=str(e))
+class UpdateTicketInput(BaseModel):
+    issue_key: str
+    status: str | None = None
+    assignee_account_id: str | None = None
+    story_points: int | None = None
 
+@router.post("/update_ticket")
+async def mcp_update_ticket(
+    body: UpdateTicketInput,
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        access_token = await get_valid_token_direct(db)
+        cloud_id = await get_cloud_id(access_token)
 
+        async with httpx.AsyncClient() as client:
+            # Update fields
+            fields = {}
+            if body.story_points is not None:
+                fields["customfield_10016"] = body.story_points
+            if body.assignee_account_id:
+                fields["assignee"] = {"accountId": body.assignee_account_id}
+
+            if fields:
+                await client.put(
+                    f"https://api.atlassian.com/ex/jira/{cloud_id}/rest/api/3/issue/{body.issue_key}",
+                    headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+                    json={"fields": fields},
+                )
+
+            # Transition status
+            if body.status:
+                transitions_resp = await client.get(
+                    f"https://api.atlassian.com/ex/jira/{cloud_id}/rest/api/3/issue/{body.issue_key}/transitions",
+                    headers={"Authorization": f"Bearer {access_token}"},
+                )
+                transitions = transitions_resp.json().get("transitions", [])
+                transition_id = next(
+                    (t["id"] for t in transitions if t["name"].lower() == body.status.lower()),
+                    None,
+                )
+                if transition_id:
+                    await client.post(
+                        f"https://api.atlassian.com/ex/jira/{cloud_id}/rest/api/3/issue/{body.issue_key}/transitions",
+                        headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+                        json={"transition": {"id": transition_id}},
+                    )
+
+        return {"message": f"Ticket {body.issue_key} mis à jour"}
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+class UpdateTicketInput(BaseModel):
+    issue_key: str
+    status: str | None = None
+    assignee_account_id: str | None = None
+    story_points: int | None = None
+
+@router.post("/update_ticket")
+async def mcp_update_ticket(
+    body: UpdateTicketInput,
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        access_token = await get_valid_token_direct(db)
+        cloud_id = await get_cloud_id(access_token)
+
+        async with httpx.AsyncClient() as client:
+            # Update fields
+            fields = {}
+            if body.story_points is not None:
+                fields["customfield_10016"] = body.story_points
+            if body.assignee_account_id:
+                fields["assignee"] = {"accountId": body.assignee_account_id}
+
+            if fields:
+                await client.put(
+                    f"https://api.atlassian.com/ex/jira/{cloud_id}/rest/api/3/issue/{body.issue_key}",
+                    headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+                    json={"fields": fields},
+                )
+
+            # Transition status
+            if body.status:
+                transitions_resp = await client.get(
+                    f"https://api.atlassian.com/ex/jira/{cloud_id}/rest/api/3/issue/{body.issue_key}/transitions",
+                    headers={"Authorization": f"Bearer {access_token}"},
+                )
+                transitions = transitions_resp.json().get("transitions", [])
+                transition_id = next(
+                    (t["id"] for t in transitions if t["name"].lower() == body.status.lower()),
+                    None,
+                )
+                if transition_id:
+                    await client.post(
+                        f"https://api.atlassian.com/ex/jira/{cloud_id}/rest/api/3/issue/{body.issue_key}/transitions",
+                        headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+                        json={"transition": {"id": transition_id}},
+                    )
+
+        return {"message": f"Ticket {body.issue_key} mis à jour"}
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
 @router.get("/get_projects")
 async def mcp_get_projects(db: AsyncSession = Depends(get_db)):
     try:

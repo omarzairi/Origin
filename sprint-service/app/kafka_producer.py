@@ -1,25 +1,33 @@
 import json
 from aiokafka import AIOKafkaProducer
-from app.config import settings
 
 producer = None
 
 async def start_producer():
     global producer
-    producer = AIOKafkaProducer(
-          bootstrap_servers="kafka:29092"
-    )
-    await producer.start()
+    try:
+        producer = AIOKafkaProducer(bootstrap_servers="kafka:29092")
+        await producer.start()
+        print("Kafka producer connecté ✅")
+    except Exception as e:
+        print(f"Kafka non disponible: {e}")
+        producer = None
 
 async def stop_producer():
     global producer
     if producer:
-        await producer.stop()
+        try:
+            await producer.stop()
+        except Exception:
+            pass
 
 async def emit_event(topic: str, event: dict):
     global producer
     if producer:
-        await producer.send_and_wait(
-            topic,
-            json.dumps(event).encode("utf-8")
-        )
+        try:
+            await producer.send_and_wait(
+                topic,
+                json.dumps(event).encode("utf-8")
+            )
+        except Exception as e:
+            print(f"Kafka emit error: {e}")
