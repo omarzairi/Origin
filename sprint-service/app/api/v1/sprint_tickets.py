@@ -17,12 +17,17 @@ async def create_sprint_ticket(
     db: AsyncSession = Depends(get_db),  # noqa: B008
 ):
     try:
-        sprint = await db.execute(text("SELECT id FROM sprints WHERE id = :id"), {"id": data.sprint_id})
+        sprint = await db.execute(
+            text("SELECT id FROM sprints WHERE id = :id"), {"id": data.sprint_id}
+        )
         if not sprint.scalar_one_or_none():
             raise HTTPException(404, "Sprint not found")
         
         await db.execute(
-            text("INSERT INTO sprint_tickets (sprint_id, ticket_key) VALUES (:sprint_id, :ticket_key)"),
+            text(
+                "INSERT INTO sprint_tickets (sprint_id, ticket_key) "
+                "VALUES (:sprint_id, :ticket_key)"
+            ),
             {"sprint_id": data.sprint_id, "ticket_key": data.ticket_key}
         )
         await db.commit()

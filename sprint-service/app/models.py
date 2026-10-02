@@ -1,4 +1,4 @@
-import enum  # ← AJOUTER
+import enum
 import uuid
 from datetime import datetime
 
@@ -10,7 +10,7 @@ from sqlalchemy.orm import DeclarativeBase
 class Base(DeclarativeBase):
     pass
 
-class SprintStatus(str, enum.Enum):  # ← AJOUTER
+class SprintStatus(enum.StrEnum):
     planned = "planned"
     active = "active"
     completed = "completed"

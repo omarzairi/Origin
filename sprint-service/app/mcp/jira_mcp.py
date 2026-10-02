@@ -125,6 +125,10 @@ async def mcp_update_ticket(
     try:
         access_token = await get_valid_token_direct(db)
         cloud_id = await get_cloud_id(access_token)
+        json_headers = {
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+        }
 
         async with httpx.AsyncClient() as client:
             # Update fields
@@ -137,7 +141,7 @@ async def mcp_update_ticket(
             if fields:
                 await client.put(
                     f"https://api.atlassian.com/ex/jira/{cloud_id}/rest/api/3/issue/{body.issue_key}",
-                    headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+                    headers=json_headers,
                     json={"fields": fields},
                 )
 
@@ -155,7 +159,7 @@ async def mcp_update_ticket(
                 if transition_id:
                     await client.post(
                         f"https://api.atlassian.com/ex/jira/{cloud_id}/rest/api/3/issue/{body.issue_key}/transitions",
-                        headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+                        headers=json_headers,
                         json={"transition": {"id": transition_id}},
                     )
 

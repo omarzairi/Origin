@@ -1,3 +1,5 @@
+import os
+import sys
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
@@ -13,16 +15,9 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-import os
-import sys
-
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from app.config import settings
-from app.models import Base
+from app.config import settings  # noqa: E402 - needs the sys.path entry above
+from app.models import Base  # noqa: E402
 
 config.set_main_option("sqlalchemy.url", settings.database_url)
 target_metadata = Base.metadata
