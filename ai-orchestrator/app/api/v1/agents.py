@@ -129,12 +129,12 @@ def get_review_summary_generator(
 @router.post("/agents/pm/plan")
 async def pm_plan(
     body: PMPlanRequest,
-    planner: Planner = Depends(get_planner),
-    document_source: DocumentSource = Depends(get_document_source),
+    planner: Planner = Depends(get_planner),  # noqa: B008 - FastAPI dependency
+    document_source: DocumentSource = Depends(get_document_source),  # noqa: B008
 ) -> dict:
     has_text = bool(body.prd_text and body.prd_text.strip())
     has_file = bool(body.file_id)
-    if has_text == has_file:
+    if has_text == has_file:  # neither, or both
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "provide exactly one of prd_text or file_id",
@@ -161,7 +161,7 @@ async def pm_plan(
         proposal = await run_in_threadpool(
             run_pm_agent, planner, body.org_id, prd_text, source
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - boundary: planner/LLM failure
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY, "planning failed"
         ) from exc
@@ -173,13 +173,13 @@ async def pm_plan(
 async def meeting_plan(
     org_id: str = Form("default"),
     transcript: str | None = Form(None),
-    file: UploadFile | None = File(None),
-    analyzer: MeetingAnalyzer = Depends(get_meeting_analyzer),
-    transcriber: Transcriber = Depends(get_transcriber),
+    file: UploadFile | None = File(None),  # noqa: B008
+    analyzer: MeetingAnalyzer = Depends(get_meeting_analyzer),  # noqa: B008
+    transcriber: Transcriber = Depends(get_transcriber),  # noqa: B008
 ) -> dict:
     has_text = bool(transcript and transcript.strip())
     has_file = file is not None
-    if has_text == has_file:
+    if has_text == has_file:  # neither, or both
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "provide exactly one of transcript or file",
@@ -191,7 +191,7 @@ async def meeting_plan(
         audio = await file.read()
         try:
             text = await run_in_threadpool(transcriber.transcribe, audio, file.filename)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - boundary: transcription failure
             raise HTTPException(
                 status.HTTP_502_BAD_GATEWAY, "transcription failed"
             ) from exc
@@ -205,7 +205,7 @@ async def meeting_plan(
         proposal = await run_in_threadpool(
             run_meeting_agent, analyzer, org_id, text, source
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - boundary: analyzer/LLM failure
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY, "analysis failed"
         ) from exc
@@ -220,8 +220,8 @@ def _sse(event: str, data: object) -> str:
 @router.post("/agents/chat")
 async def chat(
     body: ChatRequest,
-    search: KnowledgeSearch = Depends(get_knowledge_search),
-    synthesizer: ChatSynthesizer = Depends(get_chat_synthesizer),
+    search: KnowledgeSearch = Depends(get_knowledge_search),  # noqa: B008
+    synthesizer: ChatSynthesizer = Depends(get_chat_synthesizer),  # noqa: B008
 ) -> StreamingResponse:
     question = body.question.strip()
     if not question:
@@ -239,7 +239,7 @@ async def chat(
                 else:
                     yield _sse("token", payload)
             yield _sse("done", {})
-        except Exception:
+        except Exception:  # noqa: BLE001 - boundary: retrieval/LLM failure
             yield _sse("error", "chat failed")
 
     return StreamingResponse(frames(), media_type="text/event-stream")
