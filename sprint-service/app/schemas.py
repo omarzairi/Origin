@@ -1,6 +1,8 @@
-from uuid import UUID
 from datetime import date
+from uuid import UUID
+
 from pydantic import BaseModel
+
 from app.models import SprintStatus
 
 

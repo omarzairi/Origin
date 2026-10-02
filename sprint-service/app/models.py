@@ -1,9 +1,11 @@
-from sqlalchemy import Column, String, Date, Integer, Float, Text, DateTime
+import enum  # ← AJOUTER
+import uuid
+from datetime import datetime
+
+from sqlalchemy import Column, Date, DateTime, Float, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase
-from datetime import datetime
-import uuid
-import enum  # ← AJOUTER
+
 
 class Base(DeclarativeBase):
     pass

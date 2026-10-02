@@ -1,4 +1,5 @@
 import json
+
 from aiokafka import AIOKafkaProducer
 
 producer = None

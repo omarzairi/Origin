@@ -1,12 +1,13 @@
-from fastapi import APIRouter, HTTPException, Depends
+import httpx
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-import httpx
+
 from app.database import get_db
 from app.services.jira_service import (
+    create_ticket,
     get_cloud_id,
     get_projects,
-    create_ticket,
     get_valid_token_direct,
 )
 

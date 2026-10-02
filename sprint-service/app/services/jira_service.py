@@ -1,11 +1,11 @@
-import httpx
 from datetime import datetime, timedelta
-from sqlalchemy.ext.asyncio import AsyncSession
+
+import httpx
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import JiraToken
 from app.config import settings
-
+from app.models import JiraToken
 
 JIRA_API_BASE = "https://api.atlassian.com/ex/jira"
 AUTH_URL = "https://auth.atlassian.com/oauth/token"

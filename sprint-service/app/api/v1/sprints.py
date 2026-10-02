@@ -1,12 +1,13 @@
-from fastapi import APIRouter, HTTPException, status, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 from uuid import UUID
 
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.database import get_db
-from app.models import Sprint
-from app.schemas import SprintCreate, SprintUpdate, SprintResponse
 from app.kafka_producer import emit_event
+from app.models import Sprint
+from app.schemas import SprintCreate, SprintResponse, SprintUpdate
 
 router = APIRouter(tags=["sprints"])
 

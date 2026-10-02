@@ -1,7 +1,8 @@
 from fastapi import APIRouter
+
 from .jira import router as jira_router
-from .sprints import router as sprints_router
 from .sprint_tickets import router as sprint_tickets_router  # ← NOUVEAU
+from .sprints import router as sprints_router
 
 router = APIRouter()
 router.include_router(jira_router)

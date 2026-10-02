@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import router as v1_router
 from app.api.v1 import jira
+from app.api.v1 import router as v1_router
 from app.config import settings
 from app.kafka_producer import start_producer, stop_producer
 from app.mcp import jira_mcp, sprint_mcp
