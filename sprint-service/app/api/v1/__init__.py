@@ -1,18 +1,10 @@
-"""Sprint API v1. Contract: shared/api/sprints.openapi.yaml.
+from fastapi import APIRouter
 
-Stub — endpoints return 501 until the Sprint CRUD is implemented.
-"""
-from fastapi import APIRouter, HTTPException, status
+from .jira import router as jira_router
+from .sprint_tickets import router as sprint_tickets_router  # ← NOUVEAU
+from .sprints import router as sprints_router
 
-router = APIRouter(tags=["sprints"])
-
-
-@router.get("/sprints")
-async def list_sprints(org_id: str, status_filter: str | None = None):
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, "Sprint listing not yet implemented")
-
-
-@router.get("/sprints/active")
-async def get_active_sprint(org_id: str):
-    """Consumed by the Meeting agent to attach action items to the active sprint."""
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, "Active-sprint lookup not yet implemented")
+router = APIRouter()
+router.include_router(jira_router)
+router.include_router(sprints_router)
+router.include_router(sprint_tickets_router)  # ← NOUVEAU

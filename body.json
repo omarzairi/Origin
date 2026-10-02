@@ -1,0 +1,5 @@
+﻿{
+  "org_id": "default",
+  "sprint_goal": "Ameliorer les performances API",
+  "backlog": ["TASK-1: Optimiser SQL", "TASK-2: Ajouter caching"]
+}

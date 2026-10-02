@@ -10,6 +10,8 @@ const NAV = [
   { href: "/knowledge", label: "Knowledge" },
   { href: "/meetings", label: "Meetings" },
   { href: "/pm", label: "Planning" },
+  { href: "/sprint", label: "Sprint" },
+  { href: "/sprint/standup", label: "Standup" },   // ← AJOUTÉ
   { href: "/chat", label: "Chat" },
 ];
 

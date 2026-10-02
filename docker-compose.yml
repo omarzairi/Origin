@@ -16,9 +16,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-origin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-origin}
       POSTGRES_DB: ${POSTGRES_DB:-origin}
+      POSTGRES_HOST_AUTH_METHOD: trust
     ports: ["5432:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
+
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-origin}"]
       interval: 10s
       timeout: 5s
@@ -85,17 +87,24 @@ services:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
     # Host 8081 — Oracle TNS Listener often occupies 8080 on Windows dev machines.
-    ports: ["8081:8080"]
+    ports: ["8085:8080"]
+
 
   # ---- Application services (profile: apps) -------------------------------
   sprint-service:
     profiles: ["apps"]
     build: ./sprint-service
     env_file: .env
+    volumes:
+    - ./sprint-service/app:/app/app
     environment:
       SPRINT_SERVICE_PORT: 8001
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      DATABASE_URL: postgresql+asyncpg://origin:origin@postgres:5432/origin
     ports: ["8001:8001"]
-    depends_on: [kafka]
+    depends_on: [postgres, kafka]
+    
+       
 
   knowledge-service:
     profiles: ["apps"]
