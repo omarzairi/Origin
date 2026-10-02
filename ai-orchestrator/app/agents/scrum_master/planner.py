@@ -52,7 +52,8 @@ class LLMScrumMasterPlanner:
         "Use RICE analysis to select and prioritize tickets. "
         "Return ONLY a JSON object like: "
         '{"sprint_name": "Sprint X - ...", "summary": "...", "selected_tickets": ["..."], '
-        '"ticket_details": [{"title": "...", "description": "...", "type": "Task", "priority": "high", "points": 5}], '
+        '"ticket_details": [{"title": "...", "description": "...", "type": "Task", '
+        '"priority": "high", "points": 5}], '
         '"estimated_points": 30, "risks": ["..."], "reasoning": "..."} '
         "No markdown, no explanation, just JSON."
     )

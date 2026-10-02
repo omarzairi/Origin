@@ -127,7 +127,9 @@ class LLMSprintRiskAnalyzer:
                 summary=risk_determination["summary"]
             )
 
-    def _calculate_basic_risk(self, velocity_actual, velocity_target, velocity_needed, blocked_count):
+    def _calculate_basic_risk(
+        self, velocity_actual, velocity_target, velocity_needed, blocked_count
+    ):
         """Calcule le risque basé sur les métriques (fallback si LLM échoue)"""
         alerts = []
         suggestions = []

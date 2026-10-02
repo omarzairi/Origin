@@ -25,7 +25,9 @@ def build_sprint_risk_agent():
             if not ticket.get("points") or ticket["points"] == 0:
                 ticket["points"] = 5
 
-        planned_points = sum(t.get("points", 5) for t in all_tickets) if all_tickets else state.planned_points
+        planned_points = (
+            sum(t.get("points", 5) for t in all_tickets) if all_tickets else state.planned_points
+        )
         completed_points = sum(
             t.get("points", 5) for t in all_tickets
             if t.get("status", "").lower() in ["done", "terminé", "closed", "résolu"]
@@ -87,7 +89,8 @@ def build_sprint_risk_agent():
                 type="velocity",
                 message=(
                     f"Vélocité actuelle de {velocity_actual}pt/jour contre une cible de "
-                    f"{velocity_target}pt/jour — {completed} points complétés sur {planned} planifiés."
+                    f"{velocity_target}pt/jour — {completed} points complétés "
+                    f"sur {planned} planifiés."
                 ),
                 severity="high",
             ))
