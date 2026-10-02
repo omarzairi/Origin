@@ -13,6 +13,23 @@ from app.agents.meeting.analyzer import MeetingAnalyzer
 from app.agents.meeting.graph import run_meeting_agent
 from app.agents.pm.graph import run_pm_agent
 from app.agents.pm.planner import Planner
+
+# ============================================
+# IMPORTS DE TES AGENTS (TOI) — version complète
+# ============================================
+from app.agents.scrum_master.graph import (
+    resume_after_approval,
+    run_review_summary,
+    run_scrum_master_agent,
+    run_standup_analysis,
+)
+from app.agents.scrum_master.planner import (
+    LLMReviewSummaryGenerator,
+    LLMScrumMasterPlanner,
+    LLMStandupAnalyzer,
+)
+from app.agents.scrum_master.schema import SprintPlan
+from app.agents.sprint_risk import run_sprint_risk_agent
 from app.agents.transcription import Transcriber
 from app.dependencies import (
     get_chat_synthesizer,
@@ -22,25 +39,6 @@ from app.dependencies import (
     get_planner,
     get_transcriber,
 )
-
-# ============================================
-# IMPORTS DE TES AGENTS (TOI) — version complète
-# ============================================
-from app.agents.scrum_master.graph import (
-    run_scrum_master_agent,
-    resume_after_approval,
-    run_standup_analysis,
-    run_review_summary,
-)
-from app.agents.scrum_master.planner import (
-    LLMScrumMasterPlanner,
-    LLMStandupAnalyzer,
-    LLMReviewSummaryGenerator,
-)
-from app.agents.scrum_master.schema import SprintPlan
-from app.agents.sprint_risk import run_sprint_risk_agent
-from app.agents.sprint_risk.schema import RiskReport
-from typing import Optional
 
 router = APIRouter(tags=["agents"])
 
@@ -426,8 +424,8 @@ async def sprint_risk_analyze_sync(body: RiskAnalysisRequest):
 @router.get("/agents/risk/current")
 async def sprint_risk_get_current(org_id: str = "default"):
     try:
+
         from app.agents.sprint_risk.jira_client import get_active_sprint_from_origin
-        import httpx
 
         # Récupérer le sprint actif
         sprint_data = get_active_sprint_from_origin(org_id)

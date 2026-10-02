@@ -7,9 +7,9 @@ Couvre les 5 fonctionnalités de la spec :
 4. Création tickets blocker dans Jira (MCP)
 5. Sprint review summaries pour stakeholders
 """
-from typing import TypedDict, List, Optional
-from pydantic import BaseModel, Field
+from typing import TypedDict
 
+from pydantic import BaseModel, Field
 
 # ── PLANIFICATION DE SPRINT ─────────────────────────────────
 
@@ -27,10 +27,10 @@ class SprintPlan(BaseModel):
     org_id: str
     sprint_name: str
     goal: str
-    tickets: List[str]
-    ticket_details: List[TicketPlan] = Field(default_factory=list)
+    tickets: list[str]
+    ticket_details: list[TicketPlan] = Field(default_factory=list)
     estimated_points: int
-    risks: List[str] = Field(default_factory=list)
+    risks: list[str] = Field(default_factory=list)
     summary: str = ""
 
 
@@ -38,10 +38,10 @@ class ScrumMasterExtraction(BaseModel):
     """Structured output from Claude for sprint planning"""
     sprint_name: str
     summary: str = ""
-    selected_tickets: List[str] = Field(default_factory=list)
-    ticket_details: List[TicketPlan] = Field(default_factory=list)
+    selected_tickets: list[str] = Field(default_factory=list)
+    ticket_details: list[TicketPlan] = Field(default_factory=list)
     estimated_points: int = 0
-    risks: List[str] = Field(default_factory=list)
+    risks: list[str] = Field(default_factory=list)
     reasoning: str = ""
 
 
@@ -56,9 +56,9 @@ class BlockerItem(BaseModel):
 
 class StandupAnalysis(BaseModel):
     """Structured output from Claude pour l'analyse du standup quotidien"""
-    accomplishments: List[str] = Field(default_factory=list)
-    blockers: List[BlockerItem] = Field(default_factory=list)
-    actions: List[str] = Field(default_factory=list)
+    accomplishments: list[str] = Field(default_factory=list)
+    blockers: list[BlockerItem] = Field(default_factory=list)
+    actions: list[str] = Field(default_factory=list)
     summary: str = ""
 
 
@@ -70,9 +70,9 @@ class SprintReviewSummary(BaseModel):
     sprint_name: str = ""
     executive_summary: str = ""        # 2-3 phrases, langage non-technique
     completion_rate: float = 0.0       # completed_points / planned_points
-    highlights: List[str] = Field(default_factory=list)   # ce qui a bien marché
-    concerns: List[str] = Field(default_factory=list)      # ce qui a posé problème
-    carry_over: List[str] = Field(default_factory=list)    # tickets non terminés
+    highlights: list[str] = Field(default_factory=list)   # ce qui a bien marché
+    concerns: list[str] = Field(default_factory=list)      # ce qui a posé problème
+    carry_over: list[str] = Field(default_factory=list)    # tickets non terminés
     recommendation: str = ""            # conseil pour le prochain sprint
 
 
@@ -103,31 +103,31 @@ class ScrumMasterState(TypedDict, total=False):
     org_id: str
 
     # --- Planification ---
-    backlog: List[str]
+    backlog: list[str]
     sprint_goal: str
     capacity: int
-    sprint_plan: Optional[SprintPlan]
-    extraction: Optional[ScrumMasterExtraction]
-    historical_context: List[str]  # RAG — sprints similaires passés
+    sprint_plan: SprintPlan | None
+    extraction: ScrumMasterExtraction | None
+    historical_context: list[str]  # RAG — sprints similaires passés
 
     # --- Human-in-the-loop ---
     requires_approval: bool
-    approval_reason: Optional[str]
+    approval_reason: str | None
     approval_status: str  # voir ApprovalStatus
 
     # --- Création de tickets ---
-    created_tickets: List[dict]
-    creation_errors: List[str]
+    created_tickets: list[dict]
+    creation_errors: list[str]
 
     # --- Standup ---
-    standup_messages: List[str]
-    standup_analysis: Optional[StandupAnalysis]
-    blockers_created: List[dict]
+    standup_messages: list[str]
+    standup_analysis: StandupAnalysis | None
+    blockers_created: list[dict]
 
     # --- Sprint review summary ---
     sprint_id: str
     sprint_name: str
     planned_points: int
     completed_points: int
-    sprint_tickets_summary: List[dict]  # [{"title":..., "status":..., "points":...}, ...]
-    review_summary: Optional[SprintReviewSummary]
+    sprint_tickets_summary: list[dict]  # [{"title":..., "status":..., "points":...}, ...]
+    review_summary: SprintReviewSummary | None

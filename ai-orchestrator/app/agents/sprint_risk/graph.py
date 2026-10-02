@@ -5,13 +5,13 @@ from datetime import datetime
 
 from langgraph.graph import END, START, StateGraph
 
+from app.agents.sprint_risk.jira_client import get_jira_tickets
 from app.agents.sprint_risk.schema import (
     RiskAlert,
     RiskExtraction,
     RiskReport,
     SprintRiskState,
 )
-from app.agents.sprint_risk.jira_client import get_jira_tickets
 
 
 def build_sprint_risk_agent():
@@ -115,7 +115,7 @@ def build_sprint_risk_agent():
             ))
 
         summary_lines = [
-            f"✅ Collecting sprint metrics from Jira...",
+            "✅ Collecting sprint metrics from Jira...",
             f"📊 Sprint: {state.sprint_id}",
             f"✅ Planned: {planned}pts, Completed: {completed}pts",
             f"✅ Days remaining: {days}",
@@ -145,7 +145,7 @@ def build_sprint_risk_agent():
         if not extraction:
             return {"report": None}
 
-        print(f"✅ Alert dispatched to #sprint-alerts Slack channel.")
+        print("✅ Alert dispatched to #sprint-alerts Slack channel.")
 
         report = RiskReport(
             org_id=state.org_id,

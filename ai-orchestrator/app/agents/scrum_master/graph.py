@@ -159,7 +159,7 @@ def link_ticket_to_sprint(
 # ============================================================================
 
 def build_scrum_master_agent(
-    planner: "LLMScrumMasterPlanner",
+    planner: LLMScrumMasterPlanner,
 ):
 
     def fetch_backlog(
@@ -337,7 +337,7 @@ def build_scrum_master_agent(
 # ============================================================================
 
 def run_scrum_master_agent(
-    planner: "LLMScrumMasterPlanner",
+    planner: LLMScrumMasterPlanner,
     org_id: str,
     sprint_id: str,
     backlog: list[str],
@@ -372,7 +372,7 @@ def run_scrum_master_agent(
 # ============================================================================
 
 def resume_after_approval(
-    planner: "LLMScrumMasterPlanner",
+    planner: LLMScrumMasterPlanner,
     org_id: str,
     sprint_id: str,
     sprint_plan: SprintPlan,
@@ -451,7 +451,7 @@ def resume_after_approval(
 # ============================================================================
 
 def build_standup_agent(
-    analyzer: "LLMStandupAnalyzer",
+    analyzer: LLMStandupAnalyzer,
 ):
 
     def analyze_standup_node(
@@ -593,7 +593,7 @@ def build_standup_agent(
 # ============================================================================
 
 def run_standup_analysis(
-    analyzer: "LLMStandupAnalyzer",
+    analyzer: LLMStandupAnalyzer,
     org_id: str,
     messages: list[str],
 ) -> dict:
@@ -649,7 +649,7 @@ def run_standup_analysis(
 # ============================================================================
 
 def build_review_summary_agent(
-    generator: "LLMReviewSummaryGenerator",
+    generator: LLMReviewSummaryGenerator,
     knowledge_search=None,
 ):
 
@@ -726,7 +726,7 @@ def build_review_summary_agent(
 # ============================================================================
 
 def run_review_summary(
-    generator: "LLMReviewSummaryGenerator",
+    generator: LLMReviewSummaryGenerator,
     org_id: str,
     sprint_id: str,
     sprint_name: str,

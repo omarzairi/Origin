@@ -1,5 +1,6 @@
 """Schema pour Sprint Risk Agent"""
-from typing import List, Optional, Literal
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -12,7 +13,7 @@ class RiskAlert(BaseModel):
     severity: Literal["low", "medium", "high", "critical"] = Field(
         ..., description="Sévérité: low, medium, high, critical"
     )
-    ticket_key: Optional[str] = Field(None, description="Ticket concerné si applicable")
+    ticket_key: str | None = Field(None, description="Ticket concerné si applicable")
 
 
 class RiskExtraction(BaseModel):
@@ -25,8 +26,8 @@ class RiskExtraction(BaseModel):
     risk_level: Literal["low", "medium", "high", "critical"] = Field(
         ..., description="Niveau de risque"
     )
-    alerts: List[RiskAlert] = Field(default_factory=list, description="Alertes détectées")
-    scope_suggestions: List[str] = Field(
+    alerts: list[RiskAlert] = Field(default_factory=list, description="Alertes détectées")
+    scope_suggestions: list[str] = Field(
         default_factory=list, description="Suggestions d'ajustement de scope"
     )
     summary: str = Field(..., description="Résumé de l'analyse")
@@ -48,12 +49,12 @@ class RiskReport(BaseModel):
     risk_level: Literal["low", "medium", "high", "critical"] = Field(
         ..., description="Niveau de risque"
     )
-    alerts: List[RiskAlert] = Field(default_factory=list, description="Alertes détectées")
-    scope_suggestions: List[str] = Field(
+    alerts: list[RiskAlert] = Field(default_factory=list, description="Alertes détectées")
+    scope_suggestions: list[str] = Field(
         default_factory=list, description="Suggestions d'ajustement de scope"
     )
     summary: str = Field(..., description="Résumé de l'analyse")
-    generated_at: Optional[str] = Field(None, description="Date de génération")
+    generated_at: str | None = Field(None, description="Date de génération")
 
 
 class SprintRiskState(BaseModel):
@@ -63,7 +64,7 @@ class SprintRiskState(BaseModel):
     planned_points: int = Field(..., description="Points planifiés")
     completed_points: int = Field(0, description="Points complétés")
     days_remaining: int = Field(14, description="Jours restants")
-    tickets: List[dict] = Field(default_factory=list, description="Tickets du sprint")
-    extraction: Optional[RiskExtraction] = Field(None, description="Extraction des risques")
-    report: Optional[RiskReport] = Field(None, description="Rapport final")
-    error: Optional[str] = Field(None, description="Erreur éventuelle")
+    tickets: list[dict] = Field(default_factory=list, description="Tickets du sprint")
+    extraction: RiskExtraction | None = Field(None, description="Extraction des risques")
+    report: RiskReport | None = Field(None, description="Rapport final")
+    error: str | None = Field(None, description="Erreur éventuelle")

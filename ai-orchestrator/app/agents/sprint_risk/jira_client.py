@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-from typing import Any
 
 import httpx
 
@@ -21,7 +20,7 @@ def get_active_sprint_from_origin(org_id: str = "default") -> dict | None:
         if resp.status_code == 200:
             data = resp.json()
             # Calcul des jours restants
-            from datetime import datetime, date
+            from datetime import date, datetime
             end_date_str = data.get("end_date")
             if end_date_str and end_date_str != "None":
                 try:

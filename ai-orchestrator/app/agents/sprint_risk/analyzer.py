@@ -1,8 +1,8 @@
 """Sprint Risk Analyzer — même pattern que MeetingAnalyzer du binôme"""
-from typing import Protocol, List
-from pydantic import BaseModel
-from app.agents.sprint_risk.schema import RiskExtraction, RiskAlert
 import os
+from typing import Protocol
+
+from app.agents.sprint_risk.schema import RiskAlert, RiskExtraction
 
 SPRINT_DURATION_DAYS = int(os.getenv("SPRINT_DURATION_DAYS", 14))
 
