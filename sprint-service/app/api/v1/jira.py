@@ -323,7 +323,7 @@ async def get_valid_access_token(
                     f"Impossible de rafraîchir "
                     f"le token Jira: {str(e)}"
                 ),
-            )
+            ) from e
 
     return token_record.access_token
 

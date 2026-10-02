@@ -28,7 +28,7 @@ async def create_sprint_ticket(
         await db.commit()
         return {"status": "ok"}
     except Exception as e:
-        raise HTTPException(500, detail=str(e))
+        raise HTTPException(500, detail=str(e)) from e
 @router.get("/{sprint_id}")
 async def get_sprint_tickets(
     sprint_id: str,
@@ -49,4 +49,4 @@ async def get_sprint_tickets(
         tickets = [row[0] for row in result.fetchall()]
         return {"sprint_id": sprint_id, "ticket_keys": tickets}
     except Exception as e:
-        raise HTTPException(500, detail=str(e))
+        raise HTTPException(500, detail=str(e)) from e

@@ -457,7 +457,7 @@ async def sprint_risk_get_current(org_id: str = "default"):
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(502, detail=f"Risk analysis failed: {str(exc)}")
+        raise HTTPException(502, detail=f"Risk analysis failed: {str(exc)}") from exc
 
 @router.get("/agents/risk/{sprint_id}")
 async def sprint_risk_get(

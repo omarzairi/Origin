@@ -60,7 +60,7 @@ async def mcp_get_board(
 
         return {"projects": projects}
     except Exception as e:
-        raise HTTPException(500, detail=str(e))
+        raise HTTPException(500, detail=str(e)) from e
 
 @router.post("/create_sprint")
 async def create_sprint_mcp(
@@ -88,7 +88,7 @@ async def create_sprint_mcp(
             )
             return resp.json()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/create_ticket")
@@ -110,7 +110,7 @@ async def mcp_create_ticket(
         )
         return result
     except Exception as e:
-        raise HTTPException(500, detail=str(e))
+        raise HTTPException(500, detail=str(e)) from e
 class UpdateTicketInput(BaseModel):
     issue_key: str
     status: str | None = None
@@ -161,7 +161,7 @@ async def mcp_update_ticket(
 
         return {"message": f"Ticket {body.issue_key} mis à jour"}
     except Exception as e:
-        raise HTTPException(500, detail=str(e))
+        raise HTTPException(500, detail=str(e)) from e
 @router.get("/get_projects")
 async def mcp_get_projects(
     db: AsyncSession = Depends(get_db),  # noqa: B008
@@ -172,4 +172,4 @@ async def mcp_get_projects(
         projects = await get_projects(access_token, cloud_id)
         return projects
     except Exception as e:
-        raise HTTPException(500, detail=str(e))
+        raise HTTPException(500, detail=str(e)) from e

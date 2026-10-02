@@ -313,4 +313,4 @@ async def get_valid_token_direct(
 
         raise ValueError(
             f"Erreur token Jira: {str(e)}"
-        )
+        ) from e
