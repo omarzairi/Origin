@@ -12,7 +12,10 @@ class SprintTicketCreate(BaseModel):
     ticket_key: str
 
 @router.post("/")
-async def create_sprint_ticket(data: SprintTicketCreate, db: AsyncSession = Depends(get_db)):
+async def create_sprint_ticket(
+    data: SprintTicketCreate,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+):
     try:
         sprint = await db.execute(text("SELECT id FROM sprints WHERE id = :id"), {"id": data.sprint_id})
         if not sprint.scalar_one_or_none():
@@ -27,7 +30,10 @@ async def create_sprint_ticket(data: SprintTicketCreate, db: AsyncSession = Depe
     except Exception as e:
         raise HTTPException(500, detail=str(e))
 @router.get("/{sprint_id}")
-async def get_sprint_tickets(sprint_id: str, db: AsyncSession = Depends(get_db)):
+async def get_sprint_tickets(
+    sprint_id: str,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+):
     """Récupère les clés des tickets liés à un sprint."""
     try:
         # Vérifier que le sprint existe

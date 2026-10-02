@@ -14,7 +14,7 @@ router = APIRouter(prefix="/mcp/sprints", tags=["mcp-sprints"])
 @router.get("/get_sprint_metrics")
 async def mcp_get_sprint_metrics(
     org_id: str,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ):
     result = await db.execute(
         select(Sprint).where(Sprint.org_id == org_id)
@@ -40,7 +40,7 @@ async def mcp_get_sprint_metrics(
 @router.get("/get_active_sprint")
 async def mcp_get_active_sprint(
     org_id: str,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ):
     result = await db.execute(
         select(Sprint).where(
@@ -72,7 +72,7 @@ class UpdateSprintInput(BaseModel):
 @router.post("/update_sprint")
 async def mcp_update_sprint(
     body: UpdateSprintInput,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ):
     result = await db.execute(
         select(Sprint).where(Sprint.id == body.sprint_id)

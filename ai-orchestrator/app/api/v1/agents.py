@@ -107,7 +107,7 @@ class RiskAnalysisRequest(BaseModel):
 # ============================================
 
 def get_scrum_master_planner(
-    knowledge_search: KnowledgeSearch = Depends(get_knowledge_search),
+    knowledge_search: KnowledgeSearch = Depends(get_knowledge_search),  # noqa: B008
 ) -> LLMScrumMasterPlanner:
     return LLMScrumMasterPlanner(knowledge_search=knowledge_search)
 
@@ -117,7 +117,7 @@ def get_standup_analyzer() -> LLMStandupAnalyzer:
 
 
 def get_review_summary_generator(
-    knowledge_search: KnowledgeSearch = Depends(get_knowledge_search),
+    knowledge_search: KnowledgeSearch = Depends(get_knowledge_search),  # noqa: B008
 ) -> LLMReviewSummaryGenerator:
     return LLMReviewSummaryGenerator(knowledge_search=knowledge_search)
 
@@ -252,7 +252,7 @@ async def chat(
 @router.post("/agents/scrum-master/plan")
 async def scrum_master_plan(
     body: ScrumPlanRequest,
-    planner: LLMScrumMasterPlanner = Depends(get_scrum_master_planner),
+    planner: LLMScrumMasterPlanner = Depends(get_scrum_master_planner),  # noqa: B008
 ):
     """
     Génère un plan de sprint complet (avec RAG sur l'historique des sprints).
@@ -288,7 +288,7 @@ async def scrum_master_plan(
 @router.post("/agents/scrum-master/resume-approval")
 async def scrum_master_resume_approval(
     body: ResumeApprovalRequest,
-    planner: LLMScrumMasterPlanner = Depends(get_scrum_master_planner),
+    planner: LLMScrumMasterPlanner = Depends(get_scrum_master_planner),  # noqa: B008
 ):
     """
     Reprend le flow après une décision humaine (human-in-the-loop) sur un
@@ -318,7 +318,7 @@ async def scrum_master_resume_approval(
 @router.post("/agents/scrum-master/analyze-standup")
 async def analyze_standup_endpoint(
     body: StandupRequest,
-    analyzer: LLMStandupAnalyzer = Depends(get_standup_analyzer),
+    analyzer: LLMStandupAnalyzer = Depends(get_standup_analyzer),  # noqa: B008
 ):
     """
     Analyse les messages du standup quotidien et crée des tickets blocker.
@@ -342,8 +342,8 @@ async def analyze_standup_endpoint(
 @router.post("/agents/scrum-master/review-summary")
 async def review_summary_endpoint(
     body: ReviewSummaryRequest,
-    generator: LLMReviewSummaryGenerator = Depends(get_review_summary_generator),
-    knowledge_search: KnowledgeSearch = Depends(get_knowledge_search),
+    generator: LLMReviewSummaryGenerator = Depends(get_review_summary_generator),  # noqa: B008
+    knowledge_search: KnowledgeSearch = Depends(get_knowledge_search),  # noqa: B008
 ):
     """
     Génère le résumé de fin de sprint pour les stakeholders (exec-friendly),

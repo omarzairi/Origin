@@ -35,7 +35,9 @@ class CreateSprintRequest(BaseModel):
 # ── ROUTES ──────────────────────────────────────────────
 
 @router.get("/get_board")
-async def mcp_get_board(db: AsyncSession = Depends(get_db)):
+async def mcp_get_board(
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+):
     try:
         access_token = await get_valid_token_direct(db)
         cloud_id = await get_cloud_id(access_token)
@@ -63,7 +65,7 @@ async def mcp_get_board(db: AsyncSession = Depends(get_db)):
 @router.post("/create_sprint")
 async def create_sprint_mcp(
     request: CreateSprintRequest,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ):
     try:
         access_token = await get_valid_token_direct(db)
@@ -92,7 +94,7 @@ async def create_sprint_mcp(
 @router.post("/create_ticket")
 async def mcp_create_ticket(
     body: CreateTicketInput,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ):
     try:
         access_token = await get_valid_token_direct(db)
@@ -118,7 +120,7 @@ class UpdateTicketInput(BaseModel):
 @router.post("/update_ticket")
 async def mcp_update_ticket(
     body: UpdateTicketInput,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ):
     try:
         access_token = await get_valid_token_direct(db)
@@ -161,7 +163,9 @@ async def mcp_update_ticket(
     except Exception as e:
         raise HTTPException(500, detail=str(e))
 @router.get("/get_projects")
-async def mcp_get_projects(db: AsyncSession = Depends(get_db)):
+async def mcp_get_projects(
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+):
     try:
         access_token = await get_valid_token_direct(db)
         cloud_id = await get_cloud_id(access_token)

@@ -80,7 +80,7 @@ async def jira_auth():
 async def jira_callback(
     code: str,
     state: str | None = None,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ):
     """
     Atlassian redirige ici après le consentement.
@@ -431,7 +431,7 @@ async def get_projects(
 
 @router.get("/jira/projects")
 async def jira_projects(
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ):
     """
     Retourne les projets Jira accessibles.
@@ -565,7 +565,7 @@ async def create_jira_ticket(
     description: str = "",
     ticket_type: str = "Task",
     story_points: int | None = None,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ):
 
     access_token = await get_valid_access_token(db)

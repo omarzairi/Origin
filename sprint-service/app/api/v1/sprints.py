@@ -13,7 +13,10 @@ router = APIRouter(tags=["sprints"])
 
 
 @router.post("/sprints", response_model=SprintResponse, status_code=201)
-async def create_sprint(body: SprintCreate, db: AsyncSession = Depends(get_db)):
+async def create_sprint(
+    body: SprintCreate,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+):
     sprint = Sprint(**body.model_dump())
     db.add(sprint)
     await db.commit()
@@ -30,13 +33,19 @@ async def create_sprint(body: SprintCreate, db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/sprints", response_model=list[SprintResponse])
-async def list_sprints(org_id: str, db: AsyncSession = Depends(get_db)):
+async def list_sprints(
+    org_id: str,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+):
     result = await db.execute(select(Sprint).where(Sprint.org_id == org_id))
     return result.scalars().all()
 
 
 @router.get("/sprints/active", response_model=SprintResponse)
-async def get_active_sprint(org_id: str, db: AsyncSession = Depends(get_db)):
+async def get_active_sprint(
+    org_id: str,
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+):
     result = await db.execute(
         select(Sprint).where(
             Sprint.org_id == org_id,
@@ -53,7 +62,7 @@ async def get_active_sprint(org_id: str, db: AsyncSession = Depends(get_db)):
 async def update_sprint(
     sprint_id: UUID,
     body: SprintUpdate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db),  # noqa: B008
 ):
     result = await db.execute(select(Sprint).where(Sprint.id == sprint_id))
     sprint = result.scalar_one_or_none()
